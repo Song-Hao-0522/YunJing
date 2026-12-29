@@ -40,6 +40,8 @@ public final class TiandituMaps {
     private static final String LAYER_IMG = "tdt-img-layer";
     private static final String SRC_CIA = "tdt-cia-src";
     private static final String LAYER_CIA = "tdt-cia-layer";
+    private static final String SRC_CVA = "tdt-cva-src";
+    private static final String LAYER_CVA = "tdt-cva-layer";
     private static final String BASE_STYLE_JSON = "{\"version\":8,\"sources\":{},\"layers\":[{\"id\":\"tdt-bg\",\"type\":\"background\",\"paint\":{\"background-color\":\"#E8EFEA\"}}]}";
 
     private TiandituMaps() {
@@ -94,6 +96,7 @@ public final class TiandituMaps {
         RasterSource vecSrc = new RasterSource(SRC_VEC, tileSet("vec_w", tk), 256);
         RasterSource imgSrc = new RasterSource(SRC_IMG, tileSet("img_w", tk), 256);
         RasterSource ciaSrc = new RasterSource(SRC_CIA, tileSet("cia_w", tk), 256);
+        RasterSource cvaSrc = new RasterSource(SRC_CVA, tileSet("cva_w", tk), 256);
 
         RasterLayer vecLayer = new RasterLayer(LAYER_VEC, SRC_VEC);
         vecLayer.setProperties(PropertyFactory.visibility(satellite ? "none" : "visible"));
@@ -101,11 +104,14 @@ public final class TiandituMaps {
         imgLayer.setProperties(PropertyFactory.visibility(satellite ? "visible" : "none"));
         RasterLayer ciaLayer = new RasterLayer(LAYER_CIA, SRC_CIA);
         ciaLayer.setProperties(PropertyFactory.visibility(satellite ? "visible" : "none"));
+        RasterLayer cvaLayer = new RasterLayer(LAYER_CVA, SRC_CVA);
+        cvaLayer.setProperties(PropertyFactory.visibility(satellite ? "none" : "visible"));
 
         return new Style.Builder()
                 .fromJson(BASE_STYLE_JSON)
-                .withSource(vecSrc).withSource(imgSrc).withSource(ciaSrc)
+                .withSource(vecSrc).withSource(imgSrc).withSource(ciaSrc).withSource(cvaSrc)
                 .withLayer(vecLayer)
+                .withLayer(cvaLayer)
                 .withLayer(imgLayer)
                 .withLayer(ciaLayer);
     }
@@ -115,7 +121,9 @@ public final class TiandituMaps {
         Layer vec = style.getLayer(LAYER_VEC);
         Layer img = style.getLayer(LAYER_IMG);
         Layer cia = style.getLayer(LAYER_CIA);
+        Layer cva = style.getLayer(LAYER_CVA);
         if (vec != null) vec.setProperties(PropertyFactory.visibility(satellite ? "none" : "visible"));
+        if (cva != null) cva.setProperties(PropertyFactory.visibility(satellite ? "none" : "visible"));
         if (img != null) img.setProperties(PropertyFactory.visibility(satellite ? "visible" : "none"));
         if (cia != null) cia.setProperties(PropertyFactory.visibility(satellite ? "visible" : "none"));
     }

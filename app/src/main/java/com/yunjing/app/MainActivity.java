@@ -90,6 +90,10 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private final float[] mDirectionValues = new float[3];//模拟方向传感器的数据（原始数据为弧度）
     /************** 定位 *****************/
     private LocationManager mLocManager;
+    private boolean mHasRealLocation = false;
+    private LatLng mLastRealLocation = null;
+    private boolean mLocationFollowLock = false;
+    private boolean mStyleReady = false;
     private boolean mLocationUpdatesActive = false;
     private final LocationListener mLocationListener = new LocationListener() {
         @Override public void onLocationChanged(@NonNull Location location) {
@@ -365,13 +369,19 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             mMap = mlMap;
             mlMap.setMinZoomPreference(3.0);
             mlMap.setMaxZoomPreference(18.0);
-            mlMap.setCameraPosition(new CameraPosition.Builder().target(new LatLng(36.5477, 117.0702)).zoom(12.0).build());
+            mlMap.setCameraPosition(new CameraPosition.Builder().target(mLastRealLocation != null ? mLastRealLocation : new LatLng(39.9042, 116.4074)).zoom(mLastRealLocation != null ? 15.0 : 5.0).build());
+            mlMap.addOnCameraMoveStartedListener(reason -> { if (reason == org.maplibre.android.maps.MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) setLocationFollowLock(false); });
             mlMap.getUiSettings().setLogoEnabled(false);
             mlMap.getUiSettings().setAttributionEnabled(false);
             mlMap.getUiSettings().setCompassEnabled(false);
-            mlMap.setStyle(TiandituMaps.baseStyle(this, true), style -> {
+            mlMap.setStyle(TiandituMaps.baseStyle(this, false), style -> {
                 setupMapOverlayLayers(style);
+                mStyleReady = true;
                 renderSelectedPoint();
+                if (mHasRealLocation && mLastRealLocation != null && !isMockServStart) {
+                    updateBlueDotOnMap(mLastRealLocation);
+                    maybeMoveToFirstLocation(mLastRealLocation);
+                }
             });
             mlMap.addOnMapClickListener(point -> {
                 if (!canPickPoint()) return true;
@@ -459,16 +469,19 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         boolean coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         if (!fine && !coarse) return;
         try {
-            mLocManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, mLocationListener);
+            mLocManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, mLocationListener);
         } catch (Exception ignored) {}
         try {
-            mLocManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, mLocationListener);
+            mLocManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 1500L, 0f, mLocationListener);
         } catch (Exception ignored) {}
         mLocationUpdatesActive = true;
         try {
-            Location last = mLocManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-            if (last == null) last = mLocManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
-            if (last != null) handleRealLocation(last);
+            Location best = null;
+            for (String provider : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER}) {
+                Location candidate = mLocManager.getLastKnownLocation(provider);
+                if (candidate != null && (best == null || candidate.getTime() > best.getTime())) best = candidate;
+            }
+            if (best != null) handleRealLocation(best);
         } catch (Exception ignored) {}
     }
 
@@ -487,22 +500,68 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     }
 
     private void handleRealLocation(Location loc) {
-        if (loc == null || isMockServStart || isMockLocation(loc) || mMapView == null) return;
+        if (loc == null || isMockLocation(loc) || mMapView == null) return;
+        mHasRealLocation = true;
+        mLastRealLocation = new LatLng(loc.getLatitude(), loc.getLongitude());
+        if (isMockServStart) {
+            if (routePage != null) routePage.setUserLocation(loc.getLongitude(), loc.getLatitude());
+            return;
+        }
         mCurrentLat = loc.getLatitude();
         mCurrentLon = loc.getLongitude();
-        updateBlueDotOnMap(new LatLng(mCurrentLat, mCurrentLon));
-        if (isFirstLoc) {
-            isFirstLoc = false;
-            if (mMarkLatLngMap == null && routeGps == null && mMap != null) {
-                mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(mCurrentLat, mCurrentLon), 16.0));
-            }
+        if (mStyleReady) updateBlueDotOnMap(mLastRealLocation);
+        if (routePage != null) routePage.setUserLocation(loc.getLongitude(), loc.getLatitude());
+        if (mLocationFollowLock && mMap != null) {
+            mMap.moveCamera(CameraUpdateFactory.newLatLng(mLastRealLocation));
+        } else {
+            maybeMoveToFirstLocation(mLastRealLocation);
         }
+    }
+
+    private void maybeMoveToFirstLocation(LatLng target) {
+        if (!isFirstLoc || mMap == null || !mStyleReady || target == null) return;
+        if (mMarkLatLngMap != null || routeGps != null) return;
+        isFirstLoc = false;
+        mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(target, 16.0));
+    }
+
+    private void setLocationFollowLock(boolean enabled) {
+        mLocationFollowLock = enabled;
+        ImageButton btn = findViewById(R.id.locate_lock);
+        if (btn != null) {
+            btn.setBackgroundTintList(enabled ? android.content.res.ColorStateList.valueOf(0xFF007D70) : null);
+            if (enabled) btn.setColorFilter(0xFFFFFFFF); else btn.clearColorFilter();
+        }
+    }
+
+    private void locateAndLockCurrentPosition() {
+        LatLng target = isMockServStart
+                ? new LatLng(mCurrentLat, mCurrentLon)
+                : (mLastRealLocation != null ? mLastRealLocation : null);
+        if (target == null) {
+            // 还没有拿到定位，触发一次主动刷新并提示
+            startRealLocationUpdates();
+            GoUtils.DisplayToast(this, "正在获取当前位置，请稍候…");
+            return;
+        }
+        setLocationFollowLock(true);
+        if (mMap != null) {
+            double z = mMap.getCameraPosition().zoom;
+            mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(target, Math.max(z, 16.0)));
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        startRealLocationUpdates();
     }
 
     //地图上各按键的监听
     private void initMapButton() {
         RadioGroup mGroupMapType = this.findViewById(R.id.RadioGroupMapType);
-        mGroupMapType.check(R.id.mapSatellite);
+        mGroupMapType.check(R.id.mapNormal);
+        setLocationFollowLock(false);
         mGroupMapType.setOnCheckedChangeListener((group, checkedId) ->
                 withMapStyle(style -> TiandituMaps.applyBaseType(style, checkedId != R.id.mapNormal)));
 
@@ -511,6 +570,12 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
         ImageButton zoomOutBtn = this.findViewById(R.id.zoom_out);
         zoomOutBtn.setOnClickListener(v -> { if (mMap != null) mMap.animateCamera(CameraUpdateFactory.zoomBy(-1)); });
+
+        ImageButton locateBtn = this.findViewById(R.id.locate_lock);
+        locateBtn.setOnClickListener(v -> {
+            if (mLocationFollowLock) setLocationFollowLock(false);
+            else locateAndLockCurrentPosition();
+        });
     }
 
     //标定选择的位置
@@ -692,6 +757,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 mCurrentLon=xy[0];mCurrentLat=xy[1];
                 LatLng point=new LatLng(mCurrentLat,mCurrentLon);
                 updateBlueDotOnMap(point);
+                if (routePage != null) routePage.setUserLocation(mCurrentLon, mCurrentLat);
+                if (mLocationFollowLock) mMap.moveCamera(CameraUpdateFactory.newLatLng(point));
                 try {
                     LatLngBounds bounds=mMap.getProjection().getVisibleRegion().latLngBounds;
                     if(mMarkLatLngMap==null && bounds!=null && !bounds.contains(point))

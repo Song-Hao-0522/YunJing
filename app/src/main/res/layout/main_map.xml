@@ -40,6 +40,20 @@
             android:textColor="#00796B" />
     </RadioGroup>
 
+    <ImageButton
+        android:id="@+id/locate_lock"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_toStartOf="@id/zoomControls"
+        android:layout_alignBottom="@id/zoomControls"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/yj_zoom_group"
+        android:contentDescription="定位并锁定当前位置"
+        android:elevation="4dp"
+        android:padding="10dp"
+        android:src="@drawable/ic_my_location"
+        app:tint="#007D70" />
+
     <LinearLayout
         android:id="@+id/zoomControls"
         android:layout_width="wrap_content"
@@ -101,5 +115,7 @@
         android:layout_marginBottom="4dp"
         android:gravity="center"
         android:text="@string/app_statement"
+        android:background="#CCFFFFFF"
+        android:paddingHorizontal="6dp"
         android:textSize="10sp" />
 </RelativeLayout>

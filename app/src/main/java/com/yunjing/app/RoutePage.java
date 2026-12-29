@@ -58,6 +58,9 @@ final class RoutePage extends FrameLayout {
     private static final String LAYER_NODES = "rp-nodes-layer";
     private static final String SRC_RUNNER = "rp-runner-src";
     private static final String LAYER_RUNNER = "rp-runner-layer";
+    private static final String SRC_ME = "rp-me-src";
+    private static final String LAYER_ME = "rp-me-layer";
+    private volatile LatLng userPos;
 
     private final MainActivity host;
     private volatile LatLng origin;
@@ -146,6 +149,9 @@ final class RoutePage extends FrameLayout {
         TiandituMaps.addLineSourceLayer(style, SRC_LINE, LAYER_LINE, "#008477", 2.6f);
         TiandituMaps.addBitmapIconLayer(style, SRC_NODES, LAYER_NODES);
         TiandituMaps.addCircleSourceLayer(style, SRC_RUNNER, LAYER_RUNNER, "#2269ff", 7f, "#ffffff", 2f);
+        TiandituMaps.addCircleSourceLayer(style, SRC_ME, LAYER_ME, "#1E88E5", 7f, "#ffffff", 3f);
+        LatLng me = userPos;
+        if (me != null) TiandituMaps.updatePoints(style, SRC_ME, Collections.singletonList(me), null);
     }
 
     private void js(String code) {
@@ -284,6 +290,15 @@ final class RoutePage extends FrameLayout {
             TiandituMaps.updatePoints(style, SRC_NODES, nodes, keys);
             TiandituMaps.updateLine(style, SRC_LINE, nodes);
         });
+    }
+
+    /** 更新路线页上的当前位置蓝点（真实定位或正在模拟的位置，WGS84）。 */
+    void setUserLocation(double lon, double lat) {
+        LatLng pos = new LatLng(lat, lon);
+        userPos = pos;
+        if (map != null) {
+            map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_ME, Collections.singletonList(pos), null));
+        }
     }
 
     void started(double speed) {
