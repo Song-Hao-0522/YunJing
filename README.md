@@ -4,7 +4,7 @@
 
 基于 [GoGoGo（影梭）](https://github.com/ZCShou/GoGoGo) 二次开发的 Android 位置模拟与路线测试工具，遵循 GNU GPL v3.0。
 
-[版本发布](https://github.com/Song-Hao-0522/YunJing/releases) · [问题反馈](https://github.com/Song-Hao-0522/YunJing/issues) · [百度地图服务说明](BAIDU-AK.md)
+[版本发布](https://github.com/Song-Hao-0522/YunJing/releases) · [问题反馈](https://github.com/Song-Hao-0522/YunJing/issues) · [天地图与地图 Key 说明](TIANDITU-MAP.md)
 
 ![YunJing 欢迎页](YunJing-Welcome.png)
 
@@ -19,7 +19,7 @@
 
 ## 第一次使用
 
-支持 Android 8.1 及以上（minSdk 27），安装包包含 `arm64-v8a` 和 `x86_64`。正式包名（applicationId）为 `com.yunjing.app`，应用显示名为 **YunJing**，内置维护者的百度 AK，普通用户无需自行申请密钥。
+支持 Android 8.1 及以上（minSdk 27），安装包包含 `arm64-v8a` 和 `x86_64`。正式包名（applicationId）为 `com.yunjing.app`，应用显示名为 **YunJing**，默认使用维护者内置的天地图 Key（普通用户可直接使用），也支持用户在设置中填写自己的天地图 Key。
 
 1. 安装 Release APK 并开启系统定位。进入手机 **设置 → 开发者选项 → 选择模拟位置信息应用**，选择 **YunJing**。App 已声明 `android.permission.ACCESS_MOCK_LOCATION`，若刚装完列表未刷新，重进设置或重启手机。
 2. 打开 YunJing，阅读并同意用户协议和隐私政策。进入地图时允许定位权限；使用悬浮摇杆时允许「显示在其他应用上层」。
@@ -48,22 +48,22 @@
 
 ## 实现方式
 
-- 地图展示与真实定位蓝点使用百度地图 SDK 与定位 SDK；坐标统一做 BD-09 与 WGS84 转换。地点搜索与逆地理编码已移除，单击/长按地图直接选点。
+- 地图渲染使用开源组件 **MapLibre GL Native**（BSD 2-Clause），底图加载**天地图**在线栅格瓦片（卫星影像 + 中文注记、矢量电子地图可切换），坐标统一为 **WGS84**（无火星坐标偏移）。真实位置蓝点由系统 `LocationManager` 提供（过滤模拟位置）。
 - 模拟位置与地图解耦：路线插值（`RunPath`）和前台模拟服务（`ServiceGo`）通过系统 `LocationManager.addTestProvider` / `setTestProviderLocation` 注入位置。
 
 ## 从源码构建
 
-环境要求：JDK 21、Gradle 8.13（wrapper 自带下载）、Android Gradle Plugin 8.12.1、Android SDK Platform 32 与 Build Tools 36.0.0。
+环境要求：JDK 21、Gradle 8.13（wrapper 自带下载）、Android Gradle Plugin 8.12.1、Android SDK Platform **35** 与 Build Tools 36.0.0（`targetSdkVersion` 仍为 32）。
 
 1. 在根目录 `local.properties` 配置 `sdk.dir=<你的 Android SDK 路径>`。
-2. Release 签名与百度 AK 通过本地未提交文件注入（已被 `.gitignore` 忽略）：
+2. Release 签名与可选的内置天地图 Key 通过本地未提交文件注入（已被 `.gitignore` 忽略）：
    - `keystore.properties`（模板见 `keystore.properties.example`）
-   - `secrets.properties` 中填写 `MAPS_API_KEY`（详见 [BAIDU-AK.md](BAIDU-AK.md)）
+   - `secrets.properties` 中可填 `TIANDITU_KEY`（留空也能编译，由用户在 App 设置中填写自己的 Key；详见 [TIANDITU-MAP.md](TIANDITU-MAP.md)）
 
 ```sh
 # Debug
 ./gradlew.bat :app:assembleDebug
-# Release（需配置签名与 AK）
+# Release（需配置签名；内置天地图 Key 可选）
 ./gradlew.bat :app:assembleRelease
 # 运行本地单元测试（RunPath 插值与坐标序列）
 ./gradlew.bat :app:testReleaseUnitTest
@@ -71,14 +71,14 @@
 node checks/editor6.cjs
 ```
 
-输出路径：`app/build/outputs/apk/debug/` 与 `app/build/outputs/apk/release/`。缺少正式签名或 AK 时 Release 构建会主动报错提示。
+输出路径：`app/build/outputs/apk/debug/` 与 `app/build/outputs/apk/release/`。缺少正式签名时 Release 构建会主动报错提示。
 
 ## 发布前真机验证清单
 
-- 安装 Release APK，验证百度地图鉴权、真实定位蓝点、点击/长按选点、路线编辑与保存、模拟移动、暂停/调速和悬浮控制条。
+- 安装 Release APK，验证天地图瓦片加载（卫星图与矢量图切换）、真实定位蓝点、点击/长按选点、路线编辑与保存、模拟移动、暂停/调速和悬浮控制条。
 - 在系统「开发者选项 → 选择模拟位置信息应用」中确认能列出并选中 **YunJing**。
 - 在设置中点击「清除本地数据」，验证回到欢迎页并重新走同意流程、模拟服务停止。
-- 同签名递增 `versionCode` 后覆盖升级，验证 AK 内置生效、路线和历史记录保留。
+- 同签名递增 `versionCode` 后覆盖升级，验证地图 Key 生效、路线和历史记录保留。
 
 ## 开源许可、版权与来源
 
@@ -87,4 +87,4 @@ node checks/editor6.cjs
 - **原项目版权**：Copyright (C) ZCShou 及 GoGoGo 贡献者。
 - **修改声明**：自 2026-12-29 起修改维护（包名与品牌改为 YunJing、内置 AK 与独立签名配置、路线/调速/单程模式等功能调整、图标与欢迎页改版、协议与隐私政策更新、模拟位置权限声明恢复等）。详见 [NOTICE](NOTICE)。
 - **对应源码获取**：本仓库（应用内「设置 → 获取对应源码 / 开源许可与版权」亦可查看许可证全文与源码地址）。
-- **第三方组件**：Kotlin 标准库、XLog、AndroidX 与 Material 组件适用 Apache License 2.0（全文已随应用打包在 `assets/LICENSE-APACHE-2.0.txt`）。百度地图/定位 SDK 为专有 SDK，适用其[服务条款](https://lbsyun.baidu.com/docs/pcsa/law/open/law)，对外分发时需一并关注其与 GPL 的兼容性问题。
+- **第三方组件**：MapLibre GL Native 适用 BSD 2-Clause；OkHttp/Okio、Kotlin 标准库、XLog、AndroidX 与 Material 组件适用 Apache License 2.0（许可全文已随 App 打包在 `assets/LICENSE-THIRD-PARTY.txt`，可在设置许可弹窗中查看）。地图瓦片来自[天地图在线服务](https://www.tianditu.gov.cn/about/service)，适用天地图服务条款。

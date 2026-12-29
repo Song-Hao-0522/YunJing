@@ -1,5 +1,13 @@
 package com.yunjing.app.joystick;
 
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.maps.MapView;
+import org.maplibre.android.maps.Style;
+import com.yunjing.app.utils.TiandituMaps;
+import java.util.Collections;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -23,20 +31,11 @@ import android.widget.SearchView;
 
 import androidx.preference.PreferenceManager;
 
-import com.baidu.mapapi.map.BaiduMap;
-import com.baidu.mapapi.map.MapPoi;
-import com.baidu.mapapi.map.MapStatus;
-import com.baidu.mapapi.map.MapStatusUpdateFactory;
-import com.baidu.mapapi.map.MapView;
-import com.baidu.mapapi.map.MarkerOptions;
-import com.baidu.mapapi.map.MyLocationData;
-import com.baidu.mapapi.model.LatLng;
 import com.yunjing.app.database.DataBaseHistoryLocation;
 import com.yunjing.app.HistoryActivity;
 import com.yunjing.app.MainActivity;
 import com.yunjing.app.R;
 import com.yunjing.app.utils.GoUtils;
-import com.yunjing.app.utils.MapUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -79,7 +78,11 @@ public class JoyStick extends View {
     /* 地图悬浮窗相关 */
     private FrameLayout mMapLayout;
     private MapView mMapView;
-    private BaiduMap mBaiduMap;
+    private MapLibreMap mMap;
+    private static final String JS_SRC_CUR = "js-cur-src";
+    private static final String JS_LAYER_CUR = "js-cur-layer";
+    private static final String JS_SRC_DOT = "js-dot-src";
+    private static final String JS_LAYER_DOT = "js-dot-layer";
     private LatLng mCurMapLngLat;
     private LatLng mMarkMapLngLat;
 
@@ -141,11 +144,9 @@ public class JoyStick extends View {
     }
 
     public void setCurrentPosition(double lng, double lat, double alt) {
-        double[] lngLat = MapUtils.wgs2bd09(lng, lat);
-        mCurMapLngLat = new LatLng(lngLat[1], lngLat[0]);
+        mCurMapLngLat = new LatLng(lat, lng);
         mAltitude = alt;
-
-        resetBaiduMap();
+        updateJoyMapDot();
     }
 
     public void show() {
@@ -158,7 +159,7 @@ public class JoyStick extends View {
                     mWindowManager.removeView(mHistoryLayout);
                 }
                 if (mMapLayout.getParent() == null) {
-                    resetBaiduMap();
+                    resetMapView();
                     mWindowManager.addView(mMapLayout, mWindowParamCurrent);
                 }
                 break;
@@ -215,8 +216,11 @@ public class JoyStick extends View {
             mWindowManager.removeViewImmediate(mHistoryLayout);
         }
 
-        mBaiduMap.setMyLocationEnabled(false);
-        mMapView.onDestroy();
+        if (mMapView != null) {
+            mMapView.onPause();
+            mMapView.onStop();
+            mMapView.onDestroy();
+        }
     }
 
     public void setListener(JoyStickClickListener mListener) {
@@ -441,10 +445,9 @@ public class JoyStick extends View {
                     mCurMapLngLat = mMarkMapLngLat;
                     mMarkMapLngLat = null;
 
-                    double[] lngLat = MapUtils.bd2wgs(mCurMapLngLat.longitude, mCurMapLngLat.latitude);
-                    mListener.onPositionInfo(lngLat[0], lngLat[1], mAltitude);
+                    mListener.onPositionInfo(mCurMapLngLat.getLongitude(), mCurMapLngLat.getLatitude(), mAltitude);
 
-                    resetBaiduMap();
+                    resetMapView();
 
                     GoUtils.DisplayToast(mContext, getResources().getString(R.string.app_location_ok));
                 }
@@ -466,88 +469,67 @@ public class JoyStick extends View {
         });
 
         ImageButton btnBack = mMapLayout.findViewById(R.id.btnBack);
-        btnBack.setOnClickListener(v -> resetBaiduMap());
+        btnBack.setOnClickListener(v -> resetMapView());
         btnBack.setColorFilter(getResources().getColor(R.color.colorAccent, mContext.getTheme()));
 
-        initBaiduMap();
+        initMiniMap();
     }
 
-    private void initBaiduMap() {
+    private void initMiniMap() {
         mMapView = mMapLayout.findViewById(R.id.map_joystick);
-        mMapView.showZoomControls(false);
-        mBaiduMap = mMapView.getMap();
-        mBaiduMap.setMapType(BaiduMap.MAP_TYPE_SATELLITE);
-        mBaiduMap.setMyLocationEnabled(true);
-
-        mBaiduMap.setOnMapTouchListener(event -> {
-
+        TiandituMaps.ensureInit(mContext);
+        mMapView.onCreate(null);
+        mMapView.getMapAsync(mlMap -> {
+            mMap = mlMap;
+            mlMap.setMinZoomPreference(3.0);
+            mlMap.setMaxZoomPreference(18.0);
+            mlMap.getUiSettings().setLogoEnabled(false);
+            mlMap.getUiSettings().setAttributionEnabled(false);
+            mlMap.getUiSettings().setCompassEnabled(false);
+            mlMap.setStyle(TiandituMaps.baseStyle(mContext, true), style -> {
+                TiandituMaps.addCircleSourceLayer(style, JS_SRC_CUR, JS_LAYER_CUR, "#1E88E5", 7f, "#ffffff", 3f);
+                TiandituMaps.addCircleSourceLayer(style, JS_SRC_DOT, JS_LAYER_DOT, "#007D70", 8f, "#ffffff", 3f);
+                updateJoyMapDot();
+                updateJoyMapMark();
+            });
+            mlMap.addOnMapClickListener(point -> {
+                markMapPoint(point);
+                return true;
+            });
+            mlMap.addOnMapLongClickListener(point -> {
+                markMapPoint(point);
+                return true;
+            });
         });
-
-        mBaiduMap.setOnMapClickListener(new BaiduMap.OnMapClickListener() {
-            /**
-             * 单击地图
-             */
-            @Override
-            public void onMapClick(LatLng point) {
-                markBaiduMap(point);
-            }
-
-            /**
-             * 单击地图中的POI点
-             */
-            @Override
-            public void onMapPoiClick(MapPoi poi) {
-                markBaiduMap(poi.getPosition());
-            }
-        });
-
-        mBaiduMap.setOnMapLongClickListener(new BaiduMap.OnMapLongClickListener() {
-            /**
-             * 长按地图
-             */
-            @Override
-            public void onMapLongClick(LatLng point) {
-                markBaiduMap(point);
-            }
-        });
-
-        mBaiduMap.setOnMapDoubleClickListener(new BaiduMap.OnMapDoubleClickListener() {
-            /**
-             * 双击地图
-             */
-            @Override
-            public void onMapDoubleClick(LatLng point) {
-                markBaiduMap(point);
-            }
-        });
+        mMapView.onStart();
+        mMapView.onResume();
     }
 
-    private void resetBaiduMap() {
-        mBaiduMap.clear();
-
-        MyLocationData locData = new MyLocationData.Builder()
-                .latitude(mCurMapLngLat.latitude)
-                .longitude(mCurMapLngLat.longitude)
-                .build();
-        mBaiduMap.setMyLocationData(locData);
-
-        MapStatus.Builder builder = new MapStatus.Builder();
-        builder.target(mCurMapLngLat).zoom(18.0f);
-        mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
+    private void updateJoyMapDot() {
+        if (mMap == null) return;
+        LatLng cur = mCurMapLngLat;
+        mMap.getStyle(style -> TiandituMaps.updatePoints(style, JS_SRC_CUR,
+                cur != null ? Collections.singletonList(cur) : Collections.emptyList(), null));
     }
 
-    private void markBaiduMap(LatLng latLng) {
+    private void updateJoyMapMark() {
+        if (mMap == null) return;
+        LatLng mark = mMarkMapLngLat;
+        mMap.getStyle(style -> TiandituMaps.updatePoints(style, JS_SRC_DOT,
+                mark != null ? Collections.singletonList(mark) : Collections.emptyList(), null));
+    }
+
+    private void resetMapView() {
+        if (mMap == null || mCurMapLngLat == null) return;
+        updateJoyMapDot();
+        updateJoyMapMark();
+        mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(mCurMapLngLat, 17.0));
+    }
+
+    private void markMapPoint(LatLng latLng) {
         mMarkMapLngLat = latLng;
-
-        MarkerOptions ooA = new MarkerOptions().position(latLng).icon(MainActivity.getMapIndicator());
-        mBaiduMap.clear();
-        mBaiduMap.addOverlay(ooA);
-
-        MapStatus.Builder builder = new MapStatus.Builder();
-        builder.target(latLng).zoom(18.0f);
-        mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
+        updateJoyMapMark();
     }
-
 
     @SuppressLint({"InflateParams", "ClickableViewAccessibility"})
     private void initHistoryView() {
@@ -627,12 +609,7 @@ public class JoyStick extends View {
             mListener.onPositionInfo(Double.parseDouble(wgs84Longitude), Double.parseDouble(wgs84Latitude), mAltitude);
 
             // 注意这里在选择位置之后需要刷新地图
-            String bdLatLng = (String) ((TextView) view.findViewById(R.id.BDLatLngText)).getText();
-            bdLatLng = bdLatLng.substring(bdLatLng.indexOf('[') + 1, bdLatLng.indexOf(']'));
-            String[] bdLatLngStr = bdLatLng.split(" ");
-            String bdLongitude = bdLatLngStr[0].substring(bdLatLngStr[0].indexOf(':') + 1);
-            String bdLatitude = bdLatLngStr[1].substring(bdLatLngStr[1].indexOf(':') + 1);
-            mCurMapLngLat = new LatLng(Double.parseDouble(bdLatitude), Double.parseDouble(bdLongitude));
+            mCurMapLngLat = new LatLng(Double.parseDouble(wgs84Latitude), Double.parseDouble(wgs84Longitude));
 
             GoUtils.DisplayToast(mContext, getResources().getString(R.string.app_location_ok));
         });

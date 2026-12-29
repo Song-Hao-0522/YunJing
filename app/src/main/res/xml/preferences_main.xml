@@ -3,6 +3,23 @@
     app:iconSpaceReserved="false">
 
     <PreferenceCategory
+        app:title="地图服务"
+        app:iconSpaceReserved="false">
+
+        <EditTextPreference
+            app:key="setting_tianditu_key"
+            app:title="天地图 Key（自定义）"
+            app:dialogTitle="填写自己的天地图 Key"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            app:key="tianditu_security_code"
+            app:title="本机安全码（包名与签名 SHA1）"
+            app:summary="申请自己的天地图 Key 时对照填写，点击查看与复制"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:title="@string/setting_group_move"
         app:iconSpaceReserved="false">
         <ListPreference

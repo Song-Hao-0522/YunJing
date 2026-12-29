@@ -32,11 +32,11 @@
         android:layout_width="match_parent"
         android:layout_height="450dp">
 
-        <com.baidu.mapapi.map.MapView
+        <org.maplibre.android.MapView
             android:id="@+id/map_joystick"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
-        </com.baidu.mapapi.map.MapView>
+        </org.maplibre.android.MapView>
 
         <ImageButton
             android:id="@+id/btnBack"
@@ -61,4 +61,15 @@
             android:theme="@style/RippleWhite" />
 
     </FrameLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="4dp"
+            android:layout_marginBottom="4dp"
+            android:background="#CCFFFFFF"
+            android:text="© 天地图"
+            android:textColor="#333333"
+            android:textSize="9sp" />
+
 </FrameLayout>

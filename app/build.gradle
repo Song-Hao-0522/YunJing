@@ -7,8 +7,8 @@ def secretsFile = rootProject.file("secrets.properties")
 if (secretsFile.exists()) {
     secretsFile.withInputStream { secretProperties.load(it) }
 }
-def mapsApiKey = System.getenv("MAPS_API_KEY") ?: secretProperties.getProperty("MAPS_API_KEY", "")
-def escapedMapsApiKey = mapsApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
+def tiandituKey = System.getenv("TIANDITU_KEY") ?: secretProperties.getProperty("TIANDITU_KEY", "")
+def escapedTiandituKey = tiandituKey.replace("\\", "\\\\").replace("\"", "\\\"")
 
 def keystoreProperties = new Properties()
 def keystoreFile = rootProject.file("keystore.properties")
@@ -20,13 +20,13 @@ if (keystoreFile.exists()) {
 }
 
 android {
-    compileSdk = 32
+    compileSdk = 35
     buildToolsVersion = '36.0.0'
     namespace = 'com.yunjing.app'
 
     defaultConfig {
         applicationId "com.yunjing.app"
-        buildConfigField "String", "MAPS_API_KEY", "\"${escapedMapsApiKey}\""
+        buildConfigField "String", "TIANDITU_KEY", "\"${escapedTiandituKey}\""
         minSdkVersion 27
         //noinspection ExpiredTargetSdkVersion
         targetSdkVersion 32
@@ -74,7 +74,6 @@ android {
         }
     }
 
-    // 要存取 secret value 必須要使用到一個 BuildScript 的類別，默认会从 local.properties 中获取
     buildFeatures {
         buildConfig = true
     }
@@ -126,9 +125,6 @@ gradle.taskGraph.whenReady { graph ->
         it.project == project && it.name.toLowerCase().contains("release")
     }
     if (hasReleaseTask) {
-        if (mapsApiKey.trim().isEmpty()) {
-            throw new GradleException("MAPS_API_KEY 为空：请在项目根目录 secrets.properties 中填写百度 Android SDK AK 后再构建 Release")
-        }
         if (!hasReleaseSigning) {
             throw new GradleException("未找到可用的 Release 签名：请在项目根目录 keystore.properties 配置正式密钥库")
         }
@@ -137,8 +133,7 @@ gradle.taskGraph.whenReady { graph ->
 
 dependencies {
     implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10'
-    implementation 'com.baidu.lbsyun:BaiduMapSDK_Map:8.2.0.2'
-    implementation 'com.baidu.lbsyun:BaiduMapSDK_Location:9.6.9'
+    implementation 'org.maplibre.gl:android-sdk:11.9.0'
     // AppCompat 1.5.1 开始显式依赖于 Lifecycle 2.5.1 和 SavedState 1.2.0
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.5.1'
     implementation 'androidx.appcompat:appcompat:1.5.1'

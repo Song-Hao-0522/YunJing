@@ -2,6 +2,8 @@ package com.yunjing.app;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -16,6 +18,7 @@ import androidx.preference.SwitchPreferenceCompat;
 
 import com.yunjing.app.service.ServiceGo;
 import com.yunjing.app.utils.GoUtils;
+import com.yunjing.app.utils.TiandituMaps;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -70,6 +73,35 @@ public class FragmentSettings extends PreferenceFragmentCompat {
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         // Load the preferences from an XML resource
         addPreferencesFromResource(R.xml.preferences_main);
+
+        EditTextPreference pfTiandituKey = findPreference(TiandituMaps.PREFS_CUSTOM_KEY);
+        if (pfTiandituKey != null) {
+            pfTiandituKey.setSummaryProvider(pref -> {
+                String v = ((EditTextPreference) pref).getText();
+                if (v == null || v.trim().isEmpty()) {
+                    return "未自定义，使用内置默认 Key（点击可填写自己的 Key）";
+                }
+                String t = v.trim();
+                return "已使用自定义 Key：****" + (t.length() > 4 ? t.substring(t.length() - 4) : t);
+            });
+            pfTiandituKey.setOnPreferenceChangeListener((pref, newValue) -> {
+                String v = String.valueOf(newValue).trim();
+                if (v.isEmpty()) {
+                    Toast.makeText(getContext(), "已恢复使用默认 Key，重新进入地图页生效", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(getContext(), "天地图 Key 已保存，重新进入地图页生效", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            });
+        }
+
+        Preference secCode = findPreference("tianditu_security_code");
+        if (secCode != null) {
+            secCode.setOnPreferenceClickListener(pref -> {
+                showTiandituSecurityCodeDialog();
+                return true;
+            });
+        }
 
         ListPreference pfJoystick = findPreference("setting_joystick_type");
         if (pfJoystick != null) {
@@ -156,18 +188,74 @@ public class FragmentSettings extends PreferenceFragmentCompat {
     }
 
     private void showThirdPartyLicensesDialog() {
-        String components = "以下开源组件适用 Apache License 2.0：\n"
-                + "• Kotlin Standard Library — JetBrains\n"
-                + "• XLog — Elvis Hew\n"
-                + "• AndroidX (AppCompat / Preference / Lifecycle 等) — Google\n"
-                + "• Material Components for Android — Google\n\n"
-                + "另：百度地图 SDK 与百度定位 SDK 为专有闭源组件，适用百度地图开放平台服务条款。";
+        String components = "随软件分发的开源组件（BSD / Apache 2.0）：\n"
+                + "• MapLibre GL Native —— BSD 2-Clause（地图渲染）\n"
+                + "• OkHttp / Okio（Square）—— Apache License 2.0\n"
+                + "• Kotlin Standard Library（JetBrains）—— Apache License 2.0\n"
+                + "• XLog（Elvis Hew）—— Apache License 2.0\n"
+                + "• AndroidX 与 Material Components（Google）—— Apache License 2.0\n\n"
+                + "地图瓦片来自天地图在线服务，适用天地图服务条款。";
         new AlertDialog.Builder(requireContext())
                 .setTitle("第三方组件许可")
                 .setMessage(components)
-                .setPositiveButton("Apache-2.0 全文", (d, w) -> showAssetTextDialog("Apache License 2.0", "LICENSE-APACHE-2.0.txt"))
+                .setPositiveButton("许可全文", (d, w) -> showAssetTextDialog("第三方许可全文", "LICENSE-THIRD-PARTY.txt"))
                 .setNegativeButton("关闭", null)
                 .show();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void showTiandituSecurityCodeDialog() {
+        Context ctx = requireContext();
+        String pkg = ctx.getPackageName();
+        String sha1 = "未知";
+        try {
+            android.content.pm.PackageManager pm = ctx.getPackageManager();
+            byte[] certBytes;
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+                if (pi.signingInfo != null && pi.signingInfo.getApkContentsSigners() != null && pi.signingInfo.getApkContentsSigners().length > 0) {
+                    certBytes = pi.signingInfo.getApkContentsSigners()[0].toByteArray();
+                } else {
+                    certBytes = new byte[0];
+                }
+            } else {
+                android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES);
+                certBytes = (pi.signatures != null && pi.signatures.length > 0) ? pi.signatures[0].toByteArray() : new byte[0];
+            }
+            if (certBytes.length > 0) {
+                byte[] digest = java.security.MessageDigest.getInstance("SHA-1").digest(certBytes);
+                StringBuilder sb = new StringBuilder();
+                for (byte b : digest) {
+                    if (sb.length() > 0) sb.append(':');
+                    sb.append(String.format(java.util.Locale.ROOT, "%02X", b & 0xff));
+                }
+                sha1 = sb.toString();
+            }
+        } catch (Exception e) {
+            sha1 = "读取失败";
+        }
+
+        String msg = "如果你希望使用自己天地图账号的配额，可在天地图控制台创建「安卓端」应用时按下面内容填写：\n\n"
+                + "包名（复制下面这行）：\n" + pkg + "\n\n"
+                + "当前安装包签名 SHA1（复制下面这行）：\n" + sha1 + "\n\n"
+                + "注意：Release 正式包与 Debug 调试包签名不同，申请到的 Key 要和对应签名的安装包一起使用。将申请到的 Key 填入设置中的「天地图 Key（自定义）」即可；清空自定义 Key 会恢复默认 Key。\n"
+                + "申请入口：https://console.tianditu.gov.cn/api/key";
+        final String finalSha1 = sha1;
+        new AlertDialog.Builder(ctx)
+                .setTitle("本机安全码（包名与签名 SHA1）")
+                .setMessage(msg)
+                .setPositiveButton("复制包名", (d, w) -> copyToClipboard(ctx, pkg))
+                .setNegativeButton("复制 SHA1", (d, w) -> copyToClipboard(ctx, finalSha1))
+                .setNeutralButton("关闭", null)
+                .show();
+    }
+
+    private void copyToClipboard(Context ctx, String text) {
+        ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("YunJing", text));
+            Toast.makeText(ctx, "已复制：" + text, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void showAssetTextDialog(String title, String assetName) {

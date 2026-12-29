@@ -1,6 +1,10 @@
 package com.yunjing.app;
 
 import android.Manifest;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
@@ -34,31 +38,22 @@ import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.preference.PreferenceManager;
 
-import com.baidu.location.BDAbstractLocationListener;
-import com.baidu.location.BDLocation;
-import com.baidu.location.LocationClient;
-import com.baidu.location.LocationClientOption;
-import com.baidu.mapapi.map.BaiduMap;
-import com.baidu.mapapi.map.BitmapDescriptor;
-import com.baidu.mapapi.map.BitmapDescriptorFactory;
-import com.baidu.mapapi.map.MapPoi;
-import com.baidu.mapapi.map.MapStatus;
-import com.baidu.mapapi.map.MapStatusUpdate;
-import com.baidu.mapapi.map.MapStatusUpdateFactory;
-import com.baidu.mapapi.map.MapView;
-import com.baidu.mapapi.map.MarkerOptions;
-import com.baidu.mapapi.map.MyLocationConfiguration;
-import com.baidu.mapapi.map.MyLocationData;
-import com.baidu.mapapi.model.LatLng;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.snackbar.Snackbar;
 
 import com.yunjing.app.service.ServiceGo;
+import com.yunjing.app.utils.TiandituMaps;
+import org.maplibre.android.camera.CameraPosition;
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.geometry.LatLngBounds;
+import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.maps.MapView;
+import org.maplibre.android.maps.Style;
 
 import com.yunjing.app.database.DataBaseHistoryLocation;
 import com.yunjing.app.utils.GoUtils;
-import com.yunjing.app.utils.MapUtils;
 
 import com.elvishew.xlog.XLog;
 
@@ -80,10 +75,10 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
     /*============================== 主界面地图 相关 ==============================*/
     /************** 地图 *****************/
-    private static BitmapDescriptor sMapIndicator;
     private static WeakReference<MainActivity> sActiveInstance;
     private MapView mMapView;
-    private static BaiduMap mBaiduMap = null;
+    private MapLibreMap mMap;
+    private Bundle mMapSavedState;
     private LatLng mMarkLatLngMap = new LatLng(36.547743718042415, 117.07018449827267); // 当前标记的地图点
     private String mMarkName = null;
     private SensorManager mSensorManager;
@@ -94,9 +89,15 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private final float[] mR = new float[9];//旋转矩阵，用来保存磁场和加速度的数据
     private final float[] mDirectionValues = new float[3];//模拟方向传感器的数据（原始数据为弧度）
     /************** 定位 *****************/
-    private LocationClient mLocClient = null;
-    private double mCurrentLat = 0.0;       // 当前位置的百度纬度
-    private double mCurrentLon = 0.0;       // 当前位置的百度经度
+    private LocationManager mLocManager;
+    private boolean mLocationUpdatesActive = false;
+    private final LocationListener mLocationListener = new LocationListener() {
+        @Override public void onLocationChanged(@NonNull Location location) {
+            handleRealLocation(location);
+        }
+    };
+    private double mCurrentLat = 0.0;       // 当前真实位置的 WGS84 纬度
+    private double mCurrentLon = 0.0;       // 当前真实位置的 WGS84 经度
     private float mCurrentDirection = 0.0f;
     private boolean isFirstLoc = true; // 是否首次定位
     private boolean isMockServStart = false;
@@ -106,34 +107,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private FloatingActionButton mButtonStart;
     /*============================== 历史记录 相关 ==============================*/
     private SQLiteDatabase mLocationHistoryDB;
-
-    /**
-     * 延迟获取地图标记图标，避免在百度 SDK 初始化前触发类静态初始化。
-     */
-    public static synchronized BitmapDescriptor getMapIndicator() {
-        if (sMapIndicator == null) {
-            sMapIndicator = BitmapDescriptorFactory.fromResource(R.drawable.icon_gcoding);
-        }
-        return sMapIndicator;
-    }
-
-    private static BitmapDescriptor sSelectedDotIcon;
-
-    /** 选点落标：简洁实心小圆点（品牌绿填充 + 白边），不附带气泡卡片。 */
-    public static synchronized BitmapDescriptor getSelectedPointDot() {
-        if (sSelectedDotIcon == null) {
-            int size = 36;
-            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
-            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
-            android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            paint.setColor(android.graphics.Color.WHITE);
-            canvas.drawCircle(size / 2f, size / 2f, 16f, paint);
-            paint.setColor(android.graphics.Color.rgb(0x00, 0x7D, 0x70));
-            canvas.drawCircle(size / 2f, size / 2f, 11f, paint);
-            sSelectedDotIcon = BitmapDescriptorFactory.fromBitmap(bmp);
-        }
-        return sSelectedDotIcon;
-    }
 
     /**
      * 清除数据或撤回同意前，关闭当前地图页并停止模拟服务、解绑服务、关闭数据库。
@@ -158,7 +131,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!GoApplication.hasPrivacyConsent(this) || !GoApplication.hasMapKey()) {
+        if (!GoApplication.hasPrivacyConsent(this) || !GoApplication.hasMapKey(this)) {
             finish();
             return;
         }
@@ -181,6 +154,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
         initNavigationView();
 
+        mMapSavedState = savedInstanceState;
         initMap();
 
         initMapLocation();
@@ -206,6 +180,14 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         };
 
         initStoreHistory();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (mMapView != null) {
+            mMapView.onStart();
+        }
     }
 
     @Override
@@ -236,12 +218,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             return;
         }
         mMapView.onResume();
-        if (mLocClient != null
-                && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED) {
-            // 仅在前台页面可见且仍有定位权限时请求真实定位，不申请后台定位权限
-            mLocClient.start();
-        }
+        startRealLocationUpdates();
         acceptHistory(getIntent());
         if(routePage!=null && routePage.visible())routePage.resumePage();
         if(routeGps!=null&&routeFloat==null)showRouteFloat();
@@ -254,8 +231,9 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     @Override
     protected void onStop() {
         XLog.i("MainActivity: onStop");
-        if (mLocClient != null) {
-            mLocClient.stop();
+        stopRealLocationUpdates();
+        if (mMapView != null) {
+            mMapView.onStop();
         }
         //取消注册传感器监听
         if (mSensorManager != null) {
@@ -277,13 +255,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         }
 
         // 退出时销毁定位
-        if (mLocClient != null) {
-            mLocClient.stop();
-        }
-        // 关闭定位图层
-        if (mBaiduMap != null) {
-            mBaiduMap.setMyLocationEnabled(false);
-        }
+        stopRealLocationUpdates();
         if(routePage!=null)routePage.dispose();
         if (mMapView != null) {
             mMapView.onDestroy();
@@ -297,7 +269,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         if (sActiveInstance != null && sActiveInstance.get() == this) {
             sActiveInstance = null;
         }
-        mBaiduMap = null;
 
         super.onDestroy();
     }
@@ -376,67 +347,49 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     }
 
     /*============================== 主界面地图 相关 ==============================*/
+    private static final String SRC_SEL = "ma-sel-src";
+    private static final String LAYER_SEL = "ma-sel-layer";
+    private static final String SRC_BLUE = "ma-blue-src";
+    private static final String LAYER_BLUE = "ma-blue-layer";
+    private static final String SRC_RLINE = "ma-rline-src";
+    private static final String LAYER_RLINE = "ma-rline-layer";
+    private static final String SRC_RDOT = "ma-rdot-src";
+    private static final String LAYER_RDOT = "ma-rdot-layer";
+
     private void initMap() {
-        // 地图初始化
         mMapView = findViewById(R.id.bdMapView);
-        mMapView.showZoomControls(false);
-        mBaiduMap = mMapView.getMap();
-        mBaiduMap.setMapType(BaiduMap.MAP_TYPE_SATELLITE);
-        mBaiduMap.setMyLocationEnabled(true);
-        mBaiduMap.setOnMapTouchListener(event -> {
-
-        });
-        mBaiduMap.setOnMapClickListener(new BaiduMap.OnMapClickListener() {
-            /**
-             * 单击地图
-             */
-            @Override
-            public void onMapClick(LatLng point) {
-                if (!canPickPoint()) {
-                    return;
-                }
+        mMapView.onCreate(mMapSavedState);
+        TiandituMaps.ensureInit(this);
+        mMapView.getMapAsync(mlMap -> {
+            if (isDestroyed() || isFinishing()) return;
+            mMap = mlMap;
+            mlMap.setMinZoomPreference(3.0);
+            mlMap.setMaxZoomPreference(18.0);
+            mlMap.setCameraPosition(new CameraPosition.Builder().target(new LatLng(36.5477, 117.0702)).zoom(12.0).build());
+            mlMap.getUiSettings().setLogoEnabled(false);
+            mlMap.getUiSettings().setAttributionEnabled(false);
+            mlMap.getUiSettings().setCompassEnabled(false);
+            mlMap.setStyle(TiandituMaps.baseStyle(this, true), style -> {
+                setupMapOverlayLayers(style);
+                renderSelectedPoint();
+            });
+            mlMap.addOnMapClickListener(point -> {
+                if (!canPickPoint()) return true;
                 mMarkName = null;
                 mMarkLatLngMap = point;
                 markMap();
-            }
-            /**
-             * 单击地图中的POI点
-             */
-            @Override
-            public void onMapPoiClick(MapPoi poi) {
-                if (!canPickPoint()) {
-                    return;
-                }
-                mMarkName = poi.getName();
-                mMarkLatLngMap = poi.getPosition();
-                markMap();
-            }
-        });
-        mBaiduMap.setOnMapLongClickListener(new BaiduMap.OnMapLongClickListener() {
-            /**
-             * 长按地图：直接选点，不再请求逆地理编码
-             */
-            @Override
-            public void onMapLongClick(LatLng point) {
-                if (!canPickPoint()) {
-                    return;
-                }
+                return true;
+            });
+            mlMap.addOnMapLongClickListener(point -> {
+                if (!canPickPoint()) return true;
                 mMarkName = null;
                 mMarkLatLngMap = point;
                 markMap();
-            }
-        });
-        mBaiduMap.setOnMapDoubleClickListener(new BaiduMap.OnMapDoubleClickListener() {
-            /**
-             * 双击地图
-             */
-            @Override
-            public void onMapDoubleClick(LatLng point) {
-                mBaiduMap.animateMapStatus(MapStatusUpdateFactory.zoomIn());
-            }
+                return true;
+            });
         });
 
-        mSensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);// 获取传感器管理服务
+        mSensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         if (mSensorManager != null) {
             mSensorAccelerometer = mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             if (mSensorAccelerometer != null) {
@@ -449,122 +402,115 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         }
     }
 
-    //开启地图的定位图层
-    private void initMapLocation() {
-        try {
-            // 定位初始化
-            mLocClient = new LocationClient(this);
-            mLocClient.registerLocationListener(new BDAbstractLocationListener() {
-                @Override
-                public void onReceiveLocation(BDLocation bdLocation) {
-                    if (isMockServStart || bdLocation == null || mMapView == null) {// mapview 销毁后不在处理新接收的位置
-                        return;
-                    }
-
-                    mCurrentLat = bdLocation.getLatitude();
-                    mCurrentLon = bdLocation.getLongitude();
-                    MyLocationData locData = new MyLocationData.Builder()
-                            .accuracy(bdLocation.getRadius())
-                            .direction(mCurrentDirection)// 此处设置开发者获取到的方向信息，顺时针0-360
-                            .latitude(bdLocation.getLatitude())
-                            .longitude(bdLocation.getLongitude()).build();
-                    mBaiduMap.setMyLocationData(locData);
-                    MyLocationConfiguration configuration = new MyLocationConfiguration(MyLocationConfiguration.LocationMode.NORMAL, true, null);
-                    mBaiduMap.setMyLocationConfiguration(configuration);
-
-                    /* 如果出现错误，则需要重新请求位置 */
-                    int err = bdLocation.getLocType();
-                    if (err == BDLocation.TypeCriteriaException || err == BDLocation.TypeNetWorkException) {
-                        mLocClient.requestLocation();   /* 请求位置 */
-                    } else {
-                        if (isFirstLoc) {
-                            isFirstLoc = false;
-                            // 这里记录百度地图返回的位置
-                            if(mMarkLatLngMap!=null||routeGps!=null)return;
-                            LatLng firstPoint = new LatLng(bdLocation.getLatitude(), bdLocation.getLongitude());
-                            MapStatus.Builder builder = new MapStatus.Builder();
-                            builder.target(firstPoint).zoom(18.0f);
-                            mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
-
-                            
-                        }
-                    }
-                }
-                /**
-                 * 错误的状态码
-                 * <a><a href="http://lbsyun.baidu.com/index.php?title=android-locsdk/guide/addition-func/error-code">...</a></a>
-                 * <p>
-                 * 回调定位诊断信息，开发者可以根据相关信息解决定位遇到的一些问题
-                 *
-                 * @param locType      当前定位类型
-                 * @param diagnosticType  诊断类型（1~9）
-                 * @param diagnosticMessage 具体的诊断信息释义
-                 */
-                @Override
-                public void onLocDiagnosticMessage(int locType, int diagnosticType, String diagnosticMessage) {
-                    // 不记录可能包含位置信息的诊断原文
-                    XLog.i("Baidu ERROR: " + locType + "-" + diagnosticType);
-                }
-            });
-            LocationClientOption locationOption = getLocationClientOption();
-            //需将配置好的LocationClientOption对象，通过setLocOption方法传递给LocationClient对象使用
-            mLocClient.setLocOption(locationOption);
-        } catch (Exception e) {
-            XLog.e("ERROR: initMapLocation");
-        }
+    private void setupMapOverlayLayers(Style style) {
+        TiandituMaps.addLineSourceLayer(style, SRC_RLINE, LAYER_RLINE, "#00AC99", 5f);
+        TiandituMaps.addCircleSourceLayer(style, SRC_RDOT, LAYER_RDOT, "#008577", 6f, "#ffffff", 2f);
+        TiandituMaps.addCircleSourceLayer(style, SRC_BLUE, LAYER_BLUE, "#1E88E5", 7f, "#ffffff", 3f);
+        TiandituMaps.addCircleSourceLayer(style, SRC_SEL, LAYER_SEL, "#007D70", 8f, "#ffffff", 3f);
     }
 
-    @NonNull
-    private static LocationClientOption getLocationClientOption() {
-        LocationClientOption locationOption = new LocationClientOption();
-        //可选，默认高精度，设置定位模式，高精度，低功耗，仅设备
-        locationOption.setLocationMode(LocationClientOption.LocationMode.Hight_Accuracy);
-        //可选，默认gcj02，设置返回的定位结果坐标系，如果配合百度地图使用，建议设置为bd09ll;
-        locationOption.setCoorType("bd09ll");
-        //可选，默认0，即仅定位一次，设置发起连续定位请求的间隔需要大于等于1000ms才是有效的
-        locationOption.setScanSpan(1000);
-        //可选，设置是否需要地址信息，默认不需要
-        locationOption.setIsNeedAddress(false);
-        //可选，设置是否需要设备方向结果
-        locationOption.setNeedDeviceDirect(false);
-        //可选，默认false，设置是否当gps有效时按照1S1次频率输出GPS结果
-        locationOption.setLocationNotify(true);
-        //可选，默认true，定位SDK内部是一个SERVICE，并放到了独立进程，设置是否在stop的时候杀死这个进程，默认不杀死
-        locationOption.setIgnoreKillProcess(true);
-        //可选，默认false，设置是否需要位置语义化结果，可以在BDLocation.getLocationDescribe里得到，结果类似于“在北京天安门附近”
-        locationOption.setIsNeedLocationDescribe(false);
-        //可选，默认false，设置是否需要POI结果，可以在BDLocation.getPoiList里得到
-        locationOption.setIsNeedLocationPoiList(false);
-        //可选，默认false，设置是否收集CRASH信息，默认收集
+    private interface StyleAction {
+        void apply(Style style);
+    }
 
-        //可选，默认false，设置是否开启Gps定位
-        //locationOption.setOpenGps(true);
-        locationOption.setOpenGnss(true);
-        //可选，默认false，设置定位时是否需要海拔信息，默认不需要，除基础定位版本都可用
-        locationOption.setIsNeedAltitude(false);
-        return locationOption;
+    private void withMapStyle(StyleAction action) {
+        MapLibreMap map = mMap;
+        if (map == null) return;
+        map.getStyle(style -> {
+            if (!isDestroyed() && mMap == map) action.apply(style);
+        });
+    }
+
+    private void renderSelectedPoint() {
+        withMapStyle(style -> TiandituMaps.updatePoints(style, SRC_SEL,
+                mMarkLatLngMap != null ? java.util.Collections.singletonList(mMarkLatLngMap) : java.util.Collections.emptyList(), null));
+    }
+
+    private void updateBlueDotOnMap(LatLng pos) {
+        withMapStyle(style -> TiandituMaps.updatePoints(style, SRC_BLUE,
+                pos != null ? java.util.Collections.singletonList(pos) : java.util.Collections.emptyList(), null));
+    }
+
+    private void renderRouteLineOverlay(java.util.List<LatLng> line) {
+        withMapStyle(style -> {
+            TiandituMaps.updateLine(style, SRC_RLINE, line);
+            TiandituMaps.updatePoints(style, SRC_RDOT, line, null);
+        });
+    }
+
+    private void clearRouteOverlaysOnMap() {
+        withMapStyle(style -> {
+            TiandituMaps.updateLine(style, SRC_RLINE, null);
+            TiandituMaps.updatePoints(style, SRC_RDOT, null, null);
+        });
+    }
+
+    //开启地图的定位图层：使用系统 LocationManager 获取真实位置（过滤模拟位置）
+    private void initMapLocation() {
+        mLocManager = (LocationManager) getSystemService(LOCATION_SERVICE);
+        startRealLocationUpdates();
+    }
+
+    private void startRealLocationUpdates() {
+        if (isMockServStart || mLocationUpdatesActive) return;
+        if (mLocManager == null) mLocManager = (LocationManager) getSystemService(LOCATION_SERVICE);
+        if (mLocManager == null) return;
+        boolean fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        if (!fine && !coarse) return;
+        try {
+            mLocManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, mLocationListener);
+        } catch (Exception ignored) {}
+        try {
+            mLocManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, mLocationListener);
+        } catch (Exception ignored) {}
+        mLocationUpdatesActive = true;
+        try {
+            Location last = mLocManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if (last == null) last = mLocManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            if (last != null) handleRealLocation(last);
+        } catch (Exception ignored) {}
+    }
+
+    private void stopRealLocationUpdates() {
+        if (mLocManager != null && mLocationUpdatesActive) {
+            try {
+                mLocManager.removeUpdates(mLocationListener);
+            } catch (Exception ignored) {}
+        }
+        mLocationUpdatesActive = false;
+    }
+
+    private static boolean isMockLocation(Location loc) {
+        if (Build.VERSION.SDK_INT >= 31) return loc.isFromMockProvider();
+        return loc.getExtras() != null && loc.getExtras().getBoolean("mockLocation", false);
+    }
+
+    private void handleRealLocation(Location loc) {
+        if (loc == null || isMockServStart || isMockLocation(loc) || mMapView == null) return;
+        mCurrentLat = loc.getLatitude();
+        mCurrentLon = loc.getLongitude();
+        updateBlueDotOnMap(new LatLng(mCurrentLat, mCurrentLon));
+        if (isFirstLoc) {
+            isFirstLoc = false;
+            if (mMarkLatLngMap == null && routeGps == null && mMap != null) {
+                mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(mCurrentLat, mCurrentLon), 16.0));
+            }
+        }
     }
 
     //地图上各按键的监听
     private void initMapButton() {
         RadioGroup mGroupMapType = this.findViewById(R.id.RadioGroupMapType);
         mGroupMapType.check(R.id.mapSatellite);
-        mGroupMapType.setOnCheckedChangeListener((group, checkedId) -> {
-            if (checkedId == R.id.mapNormal) {
-                mBaiduMap.setMapType(BaiduMap.MAP_TYPE_NORMAL);
-            }
-
-            if (checkedId == R.id.mapSatellite) {
-                mBaiduMap.setMapType(BaiduMap.MAP_TYPE_SATELLITE);
-            }
-        });
+        mGroupMapType.setOnCheckedChangeListener((group, checkedId) ->
+                withMapStyle(style -> TiandituMaps.applyBaseType(style, checkedId != R.id.mapNormal)));
 
         ImageButton zoomInBtn = this.findViewById(R.id.zoom_in);
-        zoomInBtn.setOnClickListener(v -> mBaiduMap.animateMapStatus(MapStatusUpdateFactory.zoomIn()));
+        zoomInBtn.setOnClickListener(v -> { if (mMap != null) mMap.animateCamera(CameraUpdateFactory.zoomBy(1)); });
 
         ImageButton zoomOutBtn = this.findViewById(R.id.zoom_out);
-        zoomOutBtn.setOnClickListener(v -> mBaiduMap.animateMapStatus(MapStatusUpdateFactory.zoomOut()));
-
+        zoomOutBtn.setOnClickListener(v -> { if (mMap != null) mMap.animateCamera(CameraUpdateFactory.zoomBy(-1)); });
     }
 
     //标定选择的位置
@@ -574,38 +520,29 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         return false;
     }
 
+    private void initGoBtn() {
+        mButtonStart = findViewById(R.id.faBtnStart);
+        mButtonStart.setOnClickListener(this::doGoLocation);
+    }
+
     private void markMap() {
         clearRoute();
-        findViewById(R.id.fromPoint).setVisibility(View.VISIBLE);
-        if (mMarkLatLngMap != null) {
-            MarkerOptions ooA = new MarkerOptions().position(mMarkLatLngMap).icon(getSelectedPointDot()).anchor(0.5f, 0.5f);
-            mBaiduMap.hideInfoWindow();
-            mBaiduMap.clear();
-            mBaiduMap.addOverlay(ooA);
-        }
+        findViewById(R.id.fromPoint).setVisibility(mMarkLatLngMap != null ? View.VISIBLE : View.GONE);
+        renderSelectedPoint();
     }
 
     private void resetMap() {
-        if(routeGps!=null){
-            if(isMockServStart)mBaiduMap.setMapStatus(MapStatusUpdateFactory.newLatLng(new LatLng(mCurrentLat,mCurrentLon)));
+        if (routeGps != null) {
+            if (isMockServStart && mMap != null) mMap.animateCamera(CameraUpdateFactory.newLatLng(new LatLng(mCurrentLat, mCurrentLon)));
             else fitSelectedRoute();
             return;
         }
         findViewById(R.id.fromPoint).setVisibility(View.GONE);
-        mBaiduMap.hideInfoWindow();
-        mBaiduMap.clear();
-        mMarkLatLngMap = null;
-
-        MyLocationData locData = new MyLocationData.Builder()
-                .latitude(mCurrentLat)
-                .longitude(mCurrentLon)
-                .direction(mCurrentDirection)
-                .build();
-        mBaiduMap.setMyLocationData(locData);
-
-        MapStatus.Builder builder = new MapStatus.Builder();
-        builder.target(new LatLng(mCurrentLat, mCurrentLon)).zoom(18.0f);
-        mBaiduMap.animateMapStatus(MapStatusUpdateFactory.newMapStatus(builder.build()));
+        mMarkLatLngMap = null; renderSelectedPoint();
+        renderSelectedPoint();
+        if (mMap != null && (mCurrentLat != 0.0 || mCurrentLon != 0.0)) {
+            mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(mCurrentLat, mCurrentLon), 16.0));
+        }
     }
 
     private void acceptHistory(Intent intent){
@@ -616,20 +553,17 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         mMarkName=intent.getStringExtra("history_name");
         mMarkLatLngMap=new LatLng(intent.getDoubleExtra("history_lat",0),lon);
         markMap();
-        mBaiduMap.setMapStatus(MapStatusUpdateFactory.newLatLng(mMarkLatLngMap));
+        if (mMap != null) mMap.animateCamera(CameraUpdateFactory.newLatLng(mMarkLatLngMap));
     }
-
-    private void initGoBtn() {
-        mButtonStart = findViewById(R.id.faBtnStart);
-        mButtonStart.setOnClickListener(this::doGoLocation);
-    }
-
 
     private RouteFloat routeFloat;
-    private com.baidu.mapapi.model.LatLngBounds routeBounds;
+    private LatLngBounds routeBounds;
     private void fitSelectedRoute(){
-        mBaiduMap.setMapStatus(MapStatusUpdateFactory.newLatLngBounds(routeBounds,
-            Math.max(80,mMapView.getWidth()-240),Math.max(80,mMapView.getHeight()-240)));
+        if (mMap == null || routeBounds == null) return;
+        mMapView.post(() -> {
+            try { mMap.animateCamera(CameraUpdateFactory.newLatLngBounds(routeBounds, 140)); }
+            catch (Exception ignored) {}
+        });
     }
     private double[] routeGps;
     private String routeName;
@@ -653,23 +587,19 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         double[] raw=com.yunjing.app.service.RunPath.decode(getSharedPreferences("saved_run_paths_v1",MODE_PRIVATE).getString(name,""));
         double[] gps=new double[raw.length-1];
         java.util.ArrayList<LatLng> line=new java.util.ArrayList<>();
-        com.baidu.mapapi.model.LatLngBounds.Builder bounds=new com.baidu.mapapi.model.LatLngBounds.Builder();
+        LatLngBounds.Builder bounds=new LatLngBounds.Builder();
         for(int i=1;i<raw.length;i+=2){
             LatLng p=new LatLng(raw[i+1],raw[i]);
             line.add(p);bounds.include(p);
-            double[] xy=MapUtils.bd2wgs(p.longitude,p.latitude);
-            gps[i-1]=xy[0];gps[i]=xy[1];
+            gps[i-1]=p.getLongitude();gps[i]=p.getLatitude();
         }
         try{new com.yunjing.app.service.RunPath(gps,raw[0],0);}
         catch(IllegalArgumentException e){GoUtils.DisplayToast(this,e.getMessage());return;}
         routeName=name;routeGps=gps;routeSpeed=raw[0];
         mMarkLatLngMap=null;
         findViewById(R.id.fromPoint).setVisibility(View.GONE);
-        mBaiduMap.hideInfoWindow();
-        mBaiduMap.clear();
-        mBaiduMap.addOverlay(new com.baidu.mapapi.map.PolylineOptions().points(line).width(5).color(0xff00ac99));
-        for(int k:new int[]{0,line.size()-1})mBaiduMap.addOverlay(new com.baidu.mapapi.map.DotOptions()
-            .center(line.get(k)).radius(9).color(k==0?0xff008577:0xffed7139));
+        renderSelectedPoint();
+        renderRouteLineOverlay(line);
         routeBounds=bounds.build();fitSelectedRoute();
         doGoLocation(mButtonStart);
         if(!isMockServStart)clearRoute();
@@ -702,7 +632,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         if(routeFloat!=null)routeFloat.close();
         routeFloat=null;routeGps=null;routeBounds=null;routePaused=false;
         mButtonStart.setImageResource(R.drawable.ic_position);
-        mBaiduMap.clear();
+        clearRouteOverlaysOnMap();
+        renderSelectedPoint();
     }
     private void startSelectedRoute(){
         final int ticket=++routeGeneration;
@@ -742,30 +673,30 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 }).show();
             return;
         }
-        LatLng point=fromPoint?mMarkLatLngMap:mBaiduMap.getMapStatus().target;
+        LatLng point=fromPoint?mMarkLatLngMap:(mMap!=null?mMap.getCameraPosition().target:null);
         if(point==null) return;
         if(routePage==null){
             routePage=new RoutePage(this);
             addContentView(routePage,new android.view.ViewGroup.LayoutParams(-1,-1));
         }
         findViewById(R.id.drawer_layout).setVisibility(View.INVISIBLE);
-        routePage.showPage(point,mBaiduMap.getMapStatus().zoom,fromPoint && !isMockServStart);
+        routePage.showPage(point,mMap!=null?(float)mMap.getCameraPosition().zoom:14f,fromPoint && !isMockServStart);
     }
 
     private final android.os.Handler positionHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable followMock=new Runnable(){
         @Override public void run(){
             if(!isMockServStart||isDestroyed())return;
-            if(mServiceBinder!=null){
+            if(mServiceBinder!=null && mMap!=null){
                 double[] xy=mServiceBinder.position();
-                double[] bd=MapUtils.wgs2bd09(xy[0],xy[1]);
-                mCurrentLon=bd[0];mCurrentLat=bd[1];
+                mCurrentLon=xy[0];mCurrentLat=xy[1];
                 LatLng point=new LatLng(mCurrentLat,mCurrentLon);
-                mBaiduMap.setMyLocationData(new MyLocationData.Builder().latitude(mCurrentLat)
-                    .longitude(mCurrentLon).direction((float)xy[2]).build());
-                com.baidu.mapapi.model.LatLngBounds bounds=mBaiduMap.getMapStatus().bound;
-                if(mMarkLatLngMap==null && bounds!=null && !bounds.contains(point))
-                    mBaiduMap.setMapStatus(MapStatusUpdateFactory.newLatLng(point));
+                updateBlueDotOnMap(point);
+                try {
+                    LatLngBounds bounds=mMap.getProjection().getVisibleRegion().latLngBounds;
+                    if(mMarkLatLngMap==null && bounds!=null && !bounds.contains(point))
+                        mMap.moveCamera(CameraUpdateFactory.newLatLng(point));
+                } catch (Exception ignored) {}
             }
             positionHandler.postDelayed(this,150);
         }
@@ -774,9 +705,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private void startGoLocation() {
         Intent serviceGoIntent = new Intent(MainActivity.this, ServiceGo.class);
         boundToGo=bindService(serviceGoIntent, mConnection, BIND_AUTO_CREATE);    // 绑定服务和活动，之后活动就可以去调服务的方法了
-        double[] latLng = MapUtils.bd2wgs(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
-        serviceGoIntent.putExtra(LNG_MSG_ID, latLng[0]);
-        serviceGoIntent.putExtra(LAT_MSG_ID, latLng[1]);
+        serviceGoIntent.putExtra(LNG_MSG_ID, mMarkLatLngMap.getLongitude());
+        serviceGoIntent.putExtra(LAT_MSG_ID, mMarkLatLngMap.getLatitude());
         double alt = Double.parseDouble(sharedPreferences.getString("setting_altitude", "55.0"));
         serviceGoIntent.putExtra(ALT_MSG_ID, alt);
 
@@ -784,7 +714,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         XLog.d("startForegroundService: ServiceGo");
 
         isMockServStart = true;
-        mBaiduMap.setMapStatus(MapStatusUpdateFactory.newLatLng(mMarkLatLngMap));
+        if (mMap != null) mMap.animateCamera(CameraUpdateFactory.newLatLng(mMarkLatLngMap));
         positionHandler.post(followMock);
     }
 
@@ -826,19 +756,16 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                         .setAction("Action", null).show();
                 mButtonStart.setImageResource(R.drawable.ic_position);
             } else {
-                double[] latLng = MapUtils.bd2wgs(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
                 double alt = Double.parseDouble(sharedPreferences.getString("setting_altitude", "55.0"));
                 if(mServiceBinder==null)return;
-                mServiceBinder.setPosition(latLng[0], latLng[1], alt);
-                mBaiduMap.setMapStatus(MapStatusUpdateFactory.newLatLng(mMarkLatLngMap));
+                mServiceBinder.setPosition(mMarkLatLngMap.getLongitude(), mMarkLatLngMap.getLatitude(), alt);
+                if (mMap != null) mMap.animateCamera(CameraUpdateFactory.newLatLng(mMarkLatLngMap));
                 Snackbar.make(v, "已传送到新位置", Snackbar.LENGTH_LONG)
                         .setAction("Action", null).show();
 
-                recordCurrentLocation(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
+                recordCurrentLocation(mMarkLatLngMap.getLongitude(), mMarkLatLngMap.getLatitude());
 
-                mBaiduMap.hideInfoWindow();
-                mBaiduMap.clear();
-                mMarkLatLngMap = null;
+                mMarkLatLngMap = null; renderSelectedPoint();
 
                 findViewById(R.id.fromPoint).setVisibility(View.GONE);
             }
@@ -857,10 +784,9 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                     Snackbar.make(v, "模拟位置已启动", Snackbar.LENGTH_LONG)
                             .setAction("Action", null).show();
 
-                    recordCurrentLocation(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
-                    mBaiduMap.hideInfoWindow();
-                    mBaiduMap.clear();
-                    mMarkLatLngMap = null;
+                    recordCurrentLocation(mMarkLatLngMap.getLongitude(), mMarkLatLngMap.getLatitude());
+                    mMarkLatLngMap = null; renderSelectedPoint();
+                    renderSelectedPoint();
 
                     findViewById(R.id.fromPoint).setVisibility(View.GONE);
                 }
@@ -880,16 +806,15 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     }
 
     // 直接保存选点时已有的信息，无需再次联网解析地址。
-    private void recordCurrentLocation(double lng, double lat) {
-        double[] wgs = MapUtils.bd2wgs(lng, lat);
+    private void recordCurrentLocation(double lon, double lat) {
         String name = TextUtils.isEmpty(mMarkName)
-                ? String.format(java.util.Locale.ROOT, "%.6f, %.6f", lat, lng) : mMarkName;
+                ? String.format(java.util.Locale.ROOT, "%.6f, %.6f", lat, lon) : mMarkName;
         ContentValues values = new ContentValues();
         values.put(DataBaseHistoryLocation.DB_COLUMN_LOCATION, name);
-        values.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_WGS84, Double.toString(wgs[0]));
-        values.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_WGS84, Double.toString(wgs[1]));
+        values.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_WGS84, Double.toString(lon));
+        values.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_WGS84, Double.toString(lat));
         values.put(DataBaseHistoryLocation.DB_COLUMN_TIMESTAMP, System.currentTimeMillis() / 1000);
-        values.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_CUSTOM, Double.toString(lng));
+        values.put(DataBaseHistoryLocation.DB_COLUMN_LONGITUDE_CUSTOM, Double.toString(lon));
         values.put(DataBaseHistoryLocation.DB_COLUMN_LATITUDE_CUSTOM, Double.toString(lat));
         DataBaseHistoryLocation.saveHistoryLocation(mLocationHistoryDB, values);
     }

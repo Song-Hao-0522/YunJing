@@ -9,10 +9,12 @@ Original work: GoGoGo (影梭)
 Modifications:
   Copyright (C) 2026 YunJing maintainers and contributors.
   Modified starting 2026-12-29 (branding and internal package namespace
-  com.yunjing.app, embedded Baidu AK via local secrets.properties, release
-  signing config, map interaction and route editor updates, live speed control,
-  coordinate-only mode, mock location permission declaration, launcher icon
-  and welcome screen redesign, privacy policy and user agreement updates).
+  com.yunjing.app, MapLibre + Tianditu map tiles replacing proprietary Baidu
+  map/location SDKs, optional built-in TIANDITU_KEY with per-user custom key
+  override, release signing config, map interaction and route editor updates,
+  live speed control, coordinate-only mode, mock location permission
+  declaration, launcher icon and welcome screen redesign, privacy policy and
+  user agreement updates).
 
 License:
   This program is free software: you can redistribute it and/or modify it
@@ -30,5 +32,9 @@ Third-party components:
   2. XLog (Elvis Hew) — Apache License 2.0
   3. AndroidX libraries and Material Components (Google) — Apache License 2.0
      (Apache License 2.0 text bundled at app/src/main/assets/LICENSE-APACHE-2.0.txt)
-  4. Baidu Map SDK / Baidu Location SDK (北京百度网讯科技有限公司) — proprietary
-     commercial SDK, governed by Baidu Map Open Platform terms of service.
+  4. OkHttp and Okio (Square, Inc., transitive MapLibre dependencies) — Apache License 2.0
+  5. MapLibre GL Native for Android (MapLibre contributors, MapTiler.com, Mapbox)
+     — BSD 2-Clause License (see app/src/main/assets/LICENSE-THIRD-PARTY.txt)
+
+Map tiles are loaded online from Tianditu (国家地理信息公共服务平台) and are
+subject to Tianditu's terms of service: https://www.tianditu.gov.cn/about/service

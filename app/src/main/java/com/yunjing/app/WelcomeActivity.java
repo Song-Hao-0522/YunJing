@@ -34,9 +34,9 @@ import java.util.ArrayList;
 public class WelcomeActivity extends AppCompatActivity {
     private static final int SDK_PERMISSION_REQUEST = 127;
     private static final String BAIDU_PRIVACY_URL =
-            "https://lbsyun.baidu.com/docs/pcsa/compliance/openprivacy";
+            "https://lbs.tianditu.gov.cn/authorization/authorization.html";
     private static final String BAIDU_TERMS_URL =
-            "https://lbsyun.baidu.com/docs/pcsa/law/open/law";
+            "https://www.tianditu.gov.cn/about/service";
 
     private final ArrayList<String> reqPermissions = new ArrayList<>();
     private CheckBox checkBox;
@@ -110,7 +110,7 @@ public class WelcomeActivity extends AppCompatActivity {
             GoUtils.DisplayToast(this, getResources().getString(R.string.app_error_agreement));
             return;
         }
-        if (!GoApplication.hasMapKey()) {
+        if (!GoApplication.hasMapKey(this)) {
             GoUtils.DisplayToast(this, getResources().getString(R.string.app_error_no_map_key));
             return;
         }

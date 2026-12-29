@@ -6,9 +6,7 @@ import android.content.SharedPreferences;
 
 import androidx.preference.PreferenceManager;
 
-import com.baidu.location.LocationClient;
-import com.baidu.mapapi.CoordType;
-import com.baidu.mapapi.SDKInitializer;
+import com.yunjing.app.utils.TiandituMaps;
 import com.elvishew.xlog.LogConfiguration;
 import com.elvishew.xlog.LogLevel;
 import com.elvishew.xlog.XLog;
@@ -69,30 +67,21 @@ public class GoApplication extends Application {
                 .commit();
     }
 
-    public static boolean hasMapKey() {
-        return BuildConfig.MAPS_API_KEY != null && !BuildConfig.MAPS_API_KEY.trim().isEmpty();
+    public static boolean hasMapKey(android.content.Context context) {
+        return TiandituMaps.hasMapKey(context);
     }
 
     /**
-     * 仅在完整同意隐私政策且已注入地图 AK 后初始化百度地图与定位 SDK。
+     * 初始化 MapLibre 地图引擎（需在用户完整同意隐私政策后调用）。
      */
     public void initMap() {
         if (ready) {
             return;
         }
-        String key = BuildConfig.MAPS_API_KEY == null ? "" : BuildConfig.MAPS_API_KEY.trim();
-        if (key.isEmpty() || !hasPrivacyConsent(this)) {
+        if (!hasPrivacyConsent(this)) {
             return;
         }
-        // 百度地图 7.5 开始，要求必须同意隐私政策，默认为 false
-        SDKInitializer.setAgreePrivacy(this, true);
-        // 百度定位 7.5 开始，要求必须同意隐私政策，默认为 false（定位需要单独设置）
-        LocationClient.setAgreePrivacy(true);
-        SDKInitializer.setApiKey(key);
-        // 在使用 SDK 各组间之前初始化 context 信息，传入 ApplicationContext
-        SDKInitializer.initialize(this);
-
-        SDKInitializer.setCoordType(CoordType.BD09LL);
+        TiandituMaps.ensureInit(this);
         ready = true;
     }
 

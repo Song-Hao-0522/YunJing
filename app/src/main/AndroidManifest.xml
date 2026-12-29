@@ -35,17 +35,6 @@
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:theme="@style/AppTheme.NoActionBar" />
-        <uses-library
-            android:name="org.apache.http.legacy"
-            android:required="false" />
-
-        <!-- 百度地图 间隔定位必须配置此 service 否则功能无效 -->
-        <service
-            android:name="com.baidu.location.f"
-            android:enabled="true"
-            android:exported="false"
-            android:process=":remote" />
-
         <service
             android:name="com.yunjing.app.service.ServiceGo"
             android:exported="false"

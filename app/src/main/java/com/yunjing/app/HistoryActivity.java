@@ -345,7 +345,7 @@ public class HistoryActivity extends BaseActivity {
             String bd09Latitude;
             String name;
             name = (String) ((TextView) view.findViewById(R.id.LocationText)).getText();
-            String bd09LatLng = (String) ((TextView) view.findViewById(R.id.BDLatLngText)).getText();
+            String bd09LatLng = (String) ((TextView) view.findViewById(R.id.WGSLatLngText)).getText();
             bd09LatLng = bd09LatLng.substring(bd09LatLng.indexOf('[') + 1, bd09LatLng.indexOf(']'));
             String[] latLngStr = bd09LatLng.split(" ");
             bd09Longitude = latLngStr[0].substring(latLngStr[0].indexOf(':') + 1);
