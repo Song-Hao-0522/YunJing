@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:gravity="center" android:paddingHorizontal="28dp" android:paddingVertical="20dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="位置模拟与路线编辑"
+        android:textStyle="bold" android:textSize="21sp" android:textColor="#092E20"/>
+    <TextView android:id="@+id/keyStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="7dp" android:layout_marginBottom="10dp" android:textSize="14sp" android:textColor="#51675F"
+        android:text="首次使用地图，请先配置百度地图密钥"/>
+    <android.widget.Button android:id="@+id/startButton" android:layout_width="match_parent" android:layout_height="54dp"
+        android:text="进入应用" android:textSize="16sp" android:textColor="#002A18" android:background="@drawable/yj_primary"
+        android:textStyle="bold" android:layout_marginTop="12dp" android:stateListAnimator="@null"/>
+    <android.widget.Button android:id="@+id/keyConfig" android:layout_width="match_parent" android:layout_height="54dp"
+        android:text="百度地图密钥" android:textSize="16sp" android:textColor="#002A18" android:background="@drawable/yj_secondary"
+        android:textStyle="bold" android:layout_marginTop="12dp" android:stateListAnimator="@null"/>
+    <android.widget.Button android:id="@+id/coords" android:layout_width="match_parent" android:layout_height="54dp"
+        android:text="经纬度单程 · 无需地图" android:textSize="16sp" android:textColor="#002A18" android:background="@drawable/yj_secondary"
+        android:textStyle="bold" android:layout_marginTop="12dp" android:stateListAnimator="@null"/>
+    <CheckBox android:id="@+id/check_agreement" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="18dp" android:gravity="center" android:textColor="#52665D" android:textSize="13sp"
+        android:clickable="false" android:focusable="false" android:focusableInTouchMode="false" android:text="@string/app_agreement_privacy"/>
+</LinearLayout>

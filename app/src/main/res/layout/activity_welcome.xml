@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#FCFDF9" android:orientation="vertical">
+    <include layout="@layout/yj_intro" android:layout_height="0dp" android:layout_weight="1" android:layout_width="match_parent"/>
+    <ScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_weight="0" android:fillViewport="true">
+        <include layout="@layout/yj_entry"/>
+    </ScrollView>
+</LinearLayout>
