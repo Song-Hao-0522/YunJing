@@ -40,7 +40,7 @@ public final class TiandituMaps {
     private static final String LAYER_IMG = "tdt-img-layer";
     private static final String SRC_CIA = "tdt-cia-src";
     private static final String LAYER_CIA = "tdt-cia-layer";
-    private static final String EMPTY_STYLE_JSON = "{\"version\":8,\"sources\":{},\"layers\":[]}";
+    private static final String BASE_STYLE_JSON = "{\"version\":8,\"sources\":{},\"layers\":[{\"id\":\"tdt-bg\",\"type\":\"background\",\"paint\":{\"background-color\":\"#E8EFEA\"}}]}";
 
     private TiandituMaps() {
     }
@@ -53,11 +53,7 @@ public final class TiandituMaps {
     public static String effectiveKey(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         String custom = prefs.getString(PREFS_CUSTOM_KEY, "");
-        if (custom != null && !custom.trim().isEmpty()) {
-            return custom.trim();
-        }
-        String builtin = BuildConfig.TIANDITU_KEY == null ? "" : BuildConfig.TIANDITU_KEY.trim();
-        return builtin;
+        return selectKey(custom, BuildConfig.TIANDITU_KEY);
     }
 
     public static boolean hasMapKey(Context context) {
@@ -72,10 +68,24 @@ public final class TiandituMaps {
     private static TileSet tileSet(String t, String tk) {
         String[] urls = new String[4];
         for (int i = 0; i < 4; i++) {
-            urls[i] = "https://t" + i + ".tianditu.gov.cn/DataServer?T=" + t
-                    + "&x={x}&y={y}&l={z}&tk=" + tk;
+            urls[i] = tileUrl(t, tk, i);
         }
         return new TileSet("tianditu-" + t, urls);
+    }
+
+    /** 生成单个天地图瓦片服务器的 XYZ 请求 URL（纯函数，便于单元测试）。 */
+    public static String tileUrl(String layerType, String tk, int serverIndex) {
+        int idx = Math.floorMod(serverIndex, 4);
+        return "https://t" + idx + ".tianditu.gov.cn/DataServer?T=" + layerType
+                + "&x={x}&y={y}&l={z}&tk=" + tk;
+    }
+
+    /** 自定义 Key 非空时优先使用，否则回落到内置默认 Key（纯函数）。 */
+    public static String selectKey(String customKey, String builtinKey) {
+        if (customKey != null && !customKey.trim().isEmpty()) {
+            return customKey.trim();
+        }
+        return builtinKey == null ? "" : builtinKey.trim();
     }
 
     public static Style.Builder baseStyle(Context context, boolean satellite) {
@@ -93,10 +103,8 @@ public final class TiandituMaps {
         ciaLayer.setProperties(PropertyFactory.visibility(satellite ? "visible" : "none"));
 
         return new Style.Builder()
-                .fromJson(EMPTY_STYLE_JSON)
+                .fromJson(BASE_STYLE_JSON)
                 .withSource(vecSrc).withSource(imgSrc).withSource(ciaSrc)
-                .withLayerAt(new org.maplibre.android.style.layers.BackgroundLayer("tdt-bg")
-                        .withProperties(PropertyFactory.backgroundColor("#E8EFEA")), 0)
                 .withLayer(vecLayer)
                 .withLayer(imgLayer)
                 .withLayer(ciaLayer);
