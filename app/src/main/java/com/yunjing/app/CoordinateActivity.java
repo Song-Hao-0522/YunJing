@@ -47,7 +47,16 @@ public class CoordinateActivity extends Activity {
         message=new TextView(this); message.setTextSize(16); message.setPadding(0,dp(16),0,dp(12)); box.addView(message);
         Button back=new Button(this);back.setText("返回首页");back.setOnClickListener(v->finish());box.addView(back);
         control.setOnClickListener(v->{ if(active) stop("已手动停止"); else start(); });
+        title.setTextColor(0xff073e32);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        control.setBackgroundResource(R.drawable.ui_primary);
+        control.setTextColor(0xffffffff);
+        back.setBackgroundResource(R.drawable.ui_soft);
+        back.setTextColor(0xff073e32);
+        page.setBackgroundResource(R.drawable.ui_bar);
         setContentView(page);
+        getWindow().setLayout(Math.min(dp(440),getResources().getDisplayMetrics().widthPixels), -2);
+        setFinishOnTouchOutside(true);
     }
 
     private void start(){

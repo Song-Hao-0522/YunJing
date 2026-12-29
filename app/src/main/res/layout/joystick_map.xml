@@ -61,15 +61,5 @@
             android:theme="@style/RippleWhite" />
 
     </FrameLayout>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|start"
-            android:layout_marginStart="4dp"
-            android:layout_marginBottom="4dp"
-            android:background="#CCFFFFFF"
-            android:text="© 天地图"
-            android:textColor="#333333"
-            android:textSize="9sp" />
-
+        <include layout="@layout/map_credit"/>
 </FrameLayout>

@@ -74,8 +74,12 @@ final class RoutePage extends FrameLayout {
     private String lastData = "";
     private int selected = -1;
     private boolean movingPoint;
+    private volatile boolean editNodes, dialogVisible;
     private LatLng runnerPos;
+    private final MotionArrow heading;
+    private boolean paused;
     private WebView panel;
+    private final RoutePanels controls;
     private MapView tiles;
     private MapLibreMap map;
     private boolean disposed;
@@ -102,9 +106,14 @@ final class RoutePage extends FrameLayout {
         tiles.onCreate(null);
         addView(tiles, new FrameLayout.LayoutParams(-1, -1));
 
+        heading = new MotionArrow(tiles);
         panel = new RouteGestureWebView(host);
         panel.setBackgroundColor(Color.TRANSPARENT);
         addView(panel, new FrameLayout.LayoutParams(-1, -1));
+        controls = new RoutePanels(host, action ->
+                js("routeAction('" + action + "')"));
+        controls.setVisibility(INVISIBLE);
+        addView(controls, new FrameLayout.LayoutParams(-1, -1));
         WebSettings settings = panel.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(false);
@@ -118,6 +127,7 @@ final class RoutePage extends FrameLayout {
         tiles.getMapAsync(mlMap -> {
             if (disposed) return;
             map = mlMap;
+            heading.bind(mlMap);
             mlMap.setMinZoomPreference(TiandituMaps.MIN_MAP_ZOOM);
             mlMap.setMaxZoomPreference(TiandituMaps.MAX_MAP_ZOOM);
             LatLng start = origin == null ? new LatLng(39.9, 116.39) : origin;
@@ -130,7 +140,7 @@ final class RoutePage extends FrameLayout {
                 if (disposed) return;
                 setupRouteLayers(style);
                 lastData = "";
-                js("syncMap(false)");
+                js("syncMap(!live && page==='list' && !!current())");
                 redraw();
             });
         });
@@ -146,7 +156,7 @@ final class RoutePage extends FrameLayout {
     }
 
     private void setupRouteLayers(Style style) {
-        TiandituMaps.addLineSourceLayer(style, SRC_LINE, LAYER_LINE, "#008477", 2.6f);
+        TiandituMaps.addLineSourceLayer(style, SRC_LINE, LAYER_LINE, "#08785D", 3.5f);
         TiandituMaps.addCircleSourceLayer(style, SRC_RUNNER, LAYER_RUNNER, "#2269ff", 7f, "#ffffff", 2f);
         TiandituMaps.addCircleSourceLayer(style, SRC_ME, LAYER_ME, "#1E88E5", 7f, "#ffffff", 3f);
         LatLng me = userPos;
@@ -192,7 +202,7 @@ final class RoutePage extends FrameLayout {
         if (map != null && center != null) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(center, zoom > 0 ? zoom : 14));
         }
-        if (userPos != null && map != null) map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_ME, Collections.singletonList(userPos), null));
+        if (runnerPos==null && userPos != null && map != null) map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_ME, Collections.singletonList(userPos), null));
         if (loaded && center != null) js("reopen(" + edit + ",[" + center.getLongitude() + "," + center.getLatitude() + "])");
     }
 
@@ -259,20 +269,20 @@ final class RoutePage extends FrameLayout {
         for (int i = 0; i < nodes.size(); i++) {
             android.widget.TextView tv = obtainNodeView(i);
             tv.setVisibility(VISIBLE);
-            int color = i == pick ? 0xff1866d1 : i == 0 ? 0xff00865f : i == nodes.size() - 1 ? 0xffdf6633 : Color.WHITE;
+            int color = i == pick || i == 0 ? 0xff073e32 : Color.WHITE;
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
             bg.setColor(color);
-            bg.setStroke(Math.max(2, (int) Math.round(1.8f * density)), color == Color.WHITE ? 0xff007e72 : Color.WHITE);
+            bg.setStroke(Math.max(2, (int) Math.round(1.8f * density)), color == 0xff073e32 ? Color.WHITE : 0xff096c56);
             tv.setBackground(bg);
-            tv.setTextColor(color == Color.WHITE ? 0xff00695e : Color.WHITE);
+            tv.setTextColor(i == pick ? 0xffd7fa74 : color == 0xff073e32 ? Color.WHITE : 0xff064a39);
             tv.setText(String.valueOf(i + 1));
         }
         for (int i = nodes.size(); i < nodeViews.size(); i++) {
             nodeViews.get(i).setVisibility(GONE);
         }
         positionNodeViews();
-        if (panel != null) panel.bringToFront();
+        // Node views are inserted below the transparent WebView and native controls.
     }
 
     private void renderNodes(String data, int pick, int drag, double x, double y) {
@@ -306,21 +316,28 @@ final class RoutePage extends FrameLayout {
     }
 
     /** 更新路线页上的当前位置蓝点（真实定位或正在模拟的位置，WGS84）。 */
-    void setUserLocation(double lon, double lat) {
+    void setUserLocation(double lon, double lat, float bearing, boolean moving) {
         if (lat == 0.0 && lon == 0.0) return;
         LatLng pos = new LatLng(lat, lon);
         userPos = pos;
+        if (runnerPos!=null) return;
+        heading.update(pos,bearing,moving);
         if (map != null) {
             map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_ME, Collections.singletonList(pos), null));
         }
     }
 
     void started(double speed) {
+        paused=false;
+        heading.hide();
+        if(map!=null)map.getStyle(style->TiandituMaps.updatePoints(style,SRC_ME,Collections.emptyList(),null));
         js("startLive(" + speed + ")");
         moveRunner(0);
     }
 
     void state(boolean pause, double speed) {
+        paused=pause;
+        if(pause)heading.hide();
         js("liveState(" + pause + "," + speed + ")");
     }
 
@@ -338,11 +355,13 @@ final class RoutePage extends FrameLayout {
 
     void progress(Bundle b) {
         moveRunner(b.getDouble("segment"));
+        heading.update(runnerPos,b.getFloat("bearing"),!paused && b.getBoolean("moving"));
         js("liveTick(" + b.getDouble("distance") + "," + b.getLong("elapsed") + "," + b.getDouble("length") + ")");
     }
 
     void ended(boolean done) {
         runnerPos = null;
+        heading.hide();
         if (map != null) {
             map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_RUNNER, Collections.emptyList(), null));
         }
@@ -419,8 +438,12 @@ final class RoutePage extends FrameLayout {
                 } else {
                     LatLngBounds.Builder builder = new LatLngBounds.Builder();
                     for (int i = 0; i < pts.length(); i++) builder.include(point(pts.getJSONArray(i)));
-                    int side = (int) (density * margin), vertical = (int) (density * 70);
-                    map.moveCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), side, vertical, side, vertical));
+                    int side = Math.min(w/3, (int) (density * Math.max(74, margin))), vertical = Math.min(h/3, (int) (density * 70));
+                    // In portrait the map extends behind the header and rounded sheet.
+                    boolean overlay = x == 0 && y == 0;
+                    int top = overlay ? Math.min(h / 3, (int) (density * 134)) : vertical;
+                    int bottom = overlay ? Math.min(h / 3, (int) (density * 62)) : vertical;
+                    map.moveCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), side, top, side, bottom));
                 }
                 main.postDelayed(refresh, 90);
                 main.postDelayed(refresh, 400);
@@ -455,7 +478,7 @@ final class RoutePage extends FrameLayout {
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
-            if (map == null || tiles == null) return super.dispatchTouchEvent(ev);
+            if (map == null || tiles == null || dialogVisible) return super.dispatchTouchEvent(ev);
             int action = ev.getActionMasked();
 
             if (action == MotionEvent.ACTION_DOWN) {
@@ -476,7 +499,7 @@ final class RoutePage extends FrameLayout {
                 return true;
             } else if (action == MotionEvent.ACTION_MOVE && !movingPoint && ev.getPointerCount() == 1) {
                 float dx = ev.getRawX() - startRawX, dy = ev.getRawY() - startRawY;
-                if (dx * dx + dy * dy > touchSlopPx * touchSlopPx * 2f && !isNearNodeCss(ev.getX(), ev.getY())) {
+                if (dx * dx + dy * dy > touchSlopPx * touchSlopPx * 2f && !isNodeDown() && beganOnMap()) {
                     enterMapForward(ev);
                     return true;
                 }
@@ -488,9 +511,14 @@ final class RoutePage extends FrameLayout {
             return super.dispatchTouchEvent(ev);
         }
 
-        private boolean isNearNodeCss(float xCss, float yCss) {
-            if (!from || nodes.isEmpty()) return false;
-            float xPx = xCss * (float) density, yPx = yCss * (float) density;
+        private boolean beganOnMap() {
+            if (initialDown == null) return false;
+            float x=initialDown.getX(), y=initialDown.getY();
+            return x>=tiles.getLeft() && x<tiles.getRight() && y>=tiles.getTop() && y<tiles.getBottom();
+        }
+        private boolean isNodeDown() {
+            if (!editNodes || initialDown == null || nodes.isEmpty()) return false;
+            float xPx=initialDown.getX()-tiles.getLeft(), yPx=initialDown.getY()-tiles.getTop();
             double maxR = 22 * density;
             for (LatLng n : nodes) {
                 Point p = pixel(n);
@@ -591,6 +619,34 @@ final class RoutePage extends FrameLayout {
             main.post(() -> loaded = true);
         }
 
+        @JavascriptInterface public void openMenu() {
+            main.post(() -> { if (!disposed && visible()) host.openMenu(); });
+        }
+
+        @JavascriptInterface public void tick(String speed,String elapsed,String distance,double fraction,int preset){
+            main.post(() -> {
+                if (!disposed) controls.tick(speed,elapsed,distance,(float)fraction,preset);
+            });
+        }
+
+        @JavascriptInterface public void panels(String mode, String title, boolean paused, String metrics) {
+            main.post(() -> {
+                if (disposed) return;
+                controls.update(mode, title, paused, metrics.isEmpty()?new String[0]:metrics.split("[|]",4));
+                controls.setVisibility(VISIBLE);
+            });
+        }
+
+        @JavascriptInterface public void gestureMode(boolean nodes, boolean modal) {
+            editNodes=nodes;
+            if (dialogVisible != modal) {
+                dialogVisible=modal;
+                main.post(() -> {
+                    if (panel != null) panel.setTranslationZ(modal ? 1f : 0f);
+                });
+            }
+        }
+
         @JavascriptInterface public void useRoute(String name, boolean start) {
             select(name);
             main.post(() -> { if (start) host.runRoute(name); else host.showPosition(); });
@@ -610,6 +666,16 @@ final class RoutePage extends FrameLayout {
 
         @JavascriptInterface public void path(String data, int pick, int drag, double x, double y) {
             main.post(() -> renderNodes(data, pick, drag, x, y));
+        }
+
+        @JavascriptInterface public String mapFrame() {
+            return onMap(() -> {
+                FrameLayout.LayoutParams field=(FrameLayout.LayoutParams)controls.findViewById(R.id.mapTools).getLayoutParams();
+                FrameLayout.LayoutParams mapBounds=MapPanels.mapBounds(controls);
+                if (field.width<=0 || field.height<=0) return "[]";
+                return new JSONArray().put(field.leftMargin).put(field.topMargin)
+                        .put(field.width).put(field.height).put(mapBounds.height).toString();
+            });
         }
 
         @JavascriptInterface public void viewport(double ratio, double x, double y, double w, double h, String points, int margin, boolean fit) {

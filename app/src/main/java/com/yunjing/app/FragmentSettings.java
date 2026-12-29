@@ -11,7 +11,6 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.preference.EditTextPreference;
-import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.SwitchPreferenceCompat;
@@ -82,7 +81,7 @@ public class FragmentSettings extends PreferenceFragmentCompat {
                     return "未填写（地图功能需填写你自己的 Key 后使用）";
                 }
                 String t = v.trim();
-                return "已填写你的 Key：****" + (t.length() > 4 ? t.substring(t.length() - 4) : t);
+                return "已配置 · 点击修改";
             });
             pfTiandituKey.setOnPreferenceChangeListener((pref, newValue) -> {
                 String v = String.valueOf(newValue).trim();
@@ -101,12 +100,6 @@ public class FragmentSettings extends PreferenceFragmentCompat {
                 showTiandituSecurityCodeDialog();
                 return true;
             });
-        }
-
-        ListPreference pfJoystick = findPreference("setting_joystick_type");
-        if (pfJoystick != null) {
-            pfJoystick.setSummaryProvider((Preference.SummaryProvider<ListPreference>) preference -> Objects.requireNonNull(preference.getEntry()));
-            pfJoystick.setOnPreferenceChangeListener((preference, newValue) -> !newValue.toString().trim().isEmpty());
         }
 
         EditTextPreference pfWalk = findPreference("setting_walk");

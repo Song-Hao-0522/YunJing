@@ -22,8 +22,8 @@ android {
         minSdkVersion 27
         //noinspection ExpiredTargetSdkVersion
         targetSdkVersion 32
-        versionCode 5
-        versionName '1.0.4' // https://semver.org/lang/zh-CN/
+        versionCode 6
+        versionName '1.0.5' // https://semver.org/lang/zh-CN/
         resourceConfigurations += ['zh', 'zh-rCN', 'en', 'en-rUS']
         ndk {
             //noinspection ChromeOsAbiSupport
@@ -143,6 +143,3 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.11.1'
 }
-
-
-

@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layout_gravity="center_vertical"
-    android:gravity="center_vertical"
+    android:gravity="top"
     android:orientation="vertical">
 
     <LinearLayout
@@ -20,7 +20,7 @@
             android:layout_height="match_parent"
             android:layout_gravity="end|bottom"
             android:layout_marginTop="5dp"
-            android:iconifiedByDefault="true"
+            android:iconifiedByDefault="false"
             android:queryHint="请输入搜索内容" />
     </LinearLayout>
 
@@ -35,7 +35,7 @@
         android:layout_gravity="center"/>
 
     <ListView
-        android:id="@+id/record_list_view"
+        android:id="@+id/record_list_view" android:divider="@null" android:listSelector="@drawable/ui_touch" android:dividerHeight="2dp"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone">

@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="hero_mark">225dp</dimen>
+    <dimen name="entry_pad">18dp</dimen>
+</resources>

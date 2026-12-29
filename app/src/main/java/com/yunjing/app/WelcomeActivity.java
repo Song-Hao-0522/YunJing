@@ -58,9 +58,12 @@ public class WelcomeActivity extends AppCompatActivity {
                         .getBoolean("setting_log_off", false));
 
         Button startBtn = findViewById(R.id.startButton);
+        Button directBtn = findViewById(R.id.coords);
+        PositionPanel.label(startBtn, R.drawable.ui_send, startBtn.getText().toString());
+        PositionPanel.label(directBtn, R.drawable.ui_route, directBtn.getText().toString());
         startBtn.setOnClickListener(v -> startMainActivity());
 
-        findViewById(R.id.coords).setOnClickListener(v -> startCoordinateActivity());
+        directBtn.setOnClickListener(v -> startCoordinateActivity());
         checkAgreementAndPrivacy();
     }
 

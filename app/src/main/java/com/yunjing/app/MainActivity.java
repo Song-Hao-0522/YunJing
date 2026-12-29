@@ -26,20 +26,13 @@ import android.os.IBinder;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.View;
-import android.widget.ImageButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.Toolbar;
-import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.snackbar.Snackbar;
 
 import com.yunjing.app.service.ServiceGo;
@@ -110,7 +103,9 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private boolean boundToGo;
     private ServiceGo.ServiceGoBinder mServiceBinder;
     private ServiceConnection mConnection;
-    private FloatingActionButton mButtonStart;
+    private TextView mButtonStart;
+    private PositionPanel panel;
+    private MotionArrow heading;
     /*============================== 历史记录 相关 ==============================*/
     private SQLiteDatabase mLocationHistoryDB;
 
@@ -145,20 +140,23 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         sActiveInstance = new WeakReference<>(this);
         setContentView(R.layout.activity_main);
 
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-
-        DrawerLayout drawer = findViewById(R.id.drawer_layout);
-        ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(
-                this, drawer, toolbar, R.string.nav_drawer_open, R.string.nav_drawer_close);
-        drawer.addDrawerListener(toggle);
-        toggle.syncState();
+        getWindow().setStatusBarColor(0xfff6faf7);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        panel = new PositionPanel(this);
+        heading = new MotionArrow(findViewById(R.id.bdMapView));
+        findViewById(R.id.uiHistory).setOnClickListener(v -> openHistory());
+        findViewById(R.id.copyPoint).setOnClickListener(v -> {
+            String text = coordinates();
+            if (text.isEmpty()) return;
+            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("WGS84", text));
+            GoUtils.DisplayToast(this, "坐标已复制");
+        });
 
         XLog.i("MainActivity: onCreate");
 
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
 
-        initNavigationView();
+
 
         mMapSavedState = savedInstanceState;
         initMap();
@@ -168,10 +166,10 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         initMapButton();
 
         initGoBtn();
-        findViewById(R.id.routesTab).setOnClickListener(v->openRoutes(false));
+        MapPanels.bindTabs(findViewById(R.id.drawer_layout),false,this::resetMap,()->openRoutes(false));
         findViewById(R.id.fromPoint).setOnClickListener(v->openRoutes(true));
-        findViewById(R.id.positionTab).setOnClickListener(v->resetMap());
         mMarkLatLngMap=null;
+        refreshPanel();
 
         mConnection = new ServiceConnection() {
             @Override
@@ -309,53 +307,50 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     }
 
     /*============================== NavigationView 相关 ==============================*/
-    private void initNavigationView() {
-        /*============================== NavigationView 相关 ==============================*/
-        NavigationView mNavigationView = findViewById(R.id.nav_view);
-        mNavigationView.setNavigationItemSelectedListener(item -> {
-            int id = item.getItemId();
-
-            if (id == R.id.nav_history) {
-                Intent intent = new Intent(MainActivity.this, HistoryActivity.class);
-
-                startActivity(intent);
-            } else if (id == R.id.nav_settings) {
-                Intent intent = new Intent(MainActivity.this, SettingsActivity.class);
-                startActivity(intent);
-            } else if (id == R.id.nav_dev) {
-                if (!GoUtils.isDeveloperOptionsEnabled(this)) {
-                    GoUtils.DisplayToast(this, getResources().getString(R.string.app_error_dev));
-                } else {
-                    try {
-                        Intent intent = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
-                        startActivity(intent);
-                    } catch (Exception e) {
-                        GoUtils.DisplayToast(this, getResources().getString(R.string.app_error_dev));
-                    }
-                }
-            } else if (id == R.id.nav_update) {
-                openProject("/releases");
-            } else if (id == R.id.nav_feedback) {
-                openProject("/issues");
-            } else if (id == R.id.nav_contact) {
-                openProject("");
-            }
-
-            DrawerLayout drawer = findViewById(R.id.drawer_layout);
-            drawer.closeDrawer(GravityCompat.START);
-
-            return true;
-        });
-
-        // 直接获取第 0 个头部视图
-        View headerView = mNavigationView.getHeaderView(0);
-        TextView app_version = headerView.findViewById(R.id.app_version);
-        app_version.setText(GoUtils.getVersionName(this));
+    private void openHistory() {
+        startActivity(new Intent(this, HistoryActivity.class));
     }
 
-    /*============================== 主界面地图 相关 ==============================*/
-    private static final String SRC_SEL = "ma-sel-src";
-    private static final String LAYER_SEL = "ma-sel-layer";
+    void openMenu() {
+        UiSheet sheet = new UiSheet(this, "云径");
+        sheet.option("历史记录", R.drawable.ui_time, this::openHistory);
+        sheet.option("设置", R.drawable.ui_settings, () ->
+                startActivity(new Intent(this, SettingsActivity.class)));
+        sheet.option("天地图 Key", R.drawable.ui_key, () ->
+                TiandituMaps.showKeyInputDialog(this, this::reloadMapKeyIfNeeded));
+        sheet.option("开发人员选项", R.drawable.ui_settings, () -> {
+            if (GoUtils.isDeveloperOptionsEnabled(this)) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+                    return;
+                } catch (android.content.ActivityNotFoundException ignored) {}
+            }
+            GoUtils.DisplayToast(this, getString(R.string.app_error_dev));
+        });
+        sheet.option("欢迎页", R.drawable.ui_home, () -> startActivity(new Intent(this, WelcomeActivity.class)));
+        sheet.option("项目主页", R.drawable.ui_external, () -> openProject(""));
+        sheet.option("问题反馈", R.drawable.ui_external, () -> openProject("/issues"));
+        sheet.option("版本发布", R.drawable.ui_external, () -> openProject("/releases"));
+        sheet.show();
+    }
+
+    private String coordinates() {
+        if (mMarkLatLngMap == null && !isMockServStart && !mHasRealLocation) return "";
+        return String.format(java.util.Locale.ROOT, "%.6f , %.6f",
+                mMarkLatLngMap == null ? mCurrentLon : mMarkLatLngMap.getLongitude(),
+                mMarkLatLngMap == null ? mCurrentLat : mMarkLatLngMap.getLatitude());
+    }
+
+    private void refreshPanel() {
+        if (panel == null) return;
+        panel.update(mMarkLatLngMap != null, mMarkName, coordinates(), isMockServStart, routeGps != null);
+    }
+
+    private void syncPin() {
+        if (mMap != null && panel != null) panel.pin(mMarkLatLngMap == null ? null :
+                mMap.getProjection().toScreenLocation(mMarkLatLngMap));
+    }
+
     private static final String SRC_BLUE = "ma-blue-src";
     private static final String LAYER_BLUE = "ma-blue-layer";
     private static final String SRC_RLINE = "ma-rline-src";
@@ -365,13 +360,17 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
     private void initMap() {
         mMapView = findViewById(R.id.bdMapView);
+        mMapView.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> v.post(this::syncPin));
         mMapView.onCreate(mMapSavedState);
         mLoadedMapKey = TiandituMaps.effectiveKey(this);
         TiandituMaps.ensureInit(this);
         mMapView.getMapAsync(mlMap -> {
             if (isDestroyed() || isFinishing()) return;
             mMap = mlMap;
+            heading.bind(mlMap);
             mlMap.setMinZoomPreference(TiandituMaps.MIN_MAP_ZOOM);
+            mlMap.addOnCameraMoveListener(this::syncPin);
+            mlMap.addOnCameraIdleListener(this::syncPin);
             mlMap.setMaxZoomPreference(TiandituMaps.MAX_MAP_ZOOM);
             mlMap.setCameraPosition(new CameraPosition.Builder().target(mLastRealLocation != null ? mLastRealLocation : new LatLng(39.9042, 116.4074)).zoom(mLastRealLocation != null ? 15.0 : 5.0).build());
             mlMap.addOnCameraMoveStartedListener(reason -> { if (reason == org.maplibre.android.maps.MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) setLocationFollowLock(false); });
@@ -420,7 +419,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         TiandituMaps.addLineSourceLayer(style, SRC_RLINE, LAYER_RLINE, "#00AC99", 5f);
         TiandituMaps.addCircleSourceLayer(style, SRC_RDOT, LAYER_RDOT, "#008577", 6f, "#ffffff", 2f);
         TiandituMaps.addCircleSourceLayer(style, SRC_BLUE, LAYER_BLUE, "#1E88E5", 7f, "#ffffff", 3f);
-        TiandituMaps.addCircleSourceLayer(style, SRC_SEL, LAYER_SEL, "#007D70", 8f, "#ffffff", 3f);
+
     }
 
     private interface StyleAction {
@@ -436,8 +435,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     }
 
     private void renderSelectedPoint() {
-        withMapStyle(style -> TiandituMaps.updatePoints(style, SRC_SEL,
-                mMarkLatLngMap != null ? java.util.Collections.singletonList(mMarkLatLngMap) : java.util.Collections.emptyList(), null));
+        syncPin();
+        refreshPanel();
     }
 
     private void updateBlueDotOnMap(LatLng pos) {
@@ -505,16 +504,18 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
     private void handleRealLocation(Location loc) {
         if (loc == null || isMockLocation(loc) || mMapView == null) return;
+        LatLng previous=mLastRealLocation;
         mHasRealLocation = true;
         mLastRealLocation = new LatLng(loc.getLatitude(), loc.getLongitude());
-        if (isMockServStart) {
-            if (routePage != null) routePage.setUserLocation(loc.getLongitude(), loc.getLatitude());
-            return;
-        }
+        if (isMockServStart) return;
+        boolean moving = previous!=null && loc.hasBearing() && loc.hasSpeed() && loc.getSpeed()>0.3f
+                && previous.distanceTo(mLastRealLocation)>0.5;
+        heading.update(mLastRealLocation,loc.getBearing(),moving);
         mCurrentLat = loc.getLatitude();
         mCurrentLon = loc.getLongitude();
+        refreshPanel();
         if (mStyleReady) updateBlueDotOnMap(mLastRealLocation);
-        if (routePage != null) routePage.setUserLocation(loc.getLongitude(), loc.getLatitude());
+        if (routePage != null) routePage.setUserLocation(loc.getLongitude(),loc.getLatitude(),loc.getBearing(),moving);
         if (mLocationFollowLock && mMap != null) {
             mMap.moveCamera(CameraUpdateFactory.newLatLng(mLastRealLocation));
         } else {
@@ -531,11 +532,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
     private void setLocationFollowLock(boolean enabled) {
         mLocationFollowLock = enabled;
-        ImageButton btn = findViewById(R.id.locate_lock);
-        if (btn != null) {
-            btn.setBackgroundTintList(enabled ? android.content.res.ColorStateList.valueOf(0xFF007D70) : null);
-            if (enabled) btn.setColorFilter(0xFFFFFFFF); else btn.clearColorFilter();
-        }
     }
 
     private void locateAndLockCurrentPosition() {
@@ -596,11 +592,10 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         mGroupMapType.setOnCheckedChangeListener((group, checkedId) ->
                 withMapStyle(style -> TiandituMaps.applyBaseType(style, checkedId != R.id.mapNormal)));
 
-        ImageButton zoomInBtn = this.findViewById(R.id.zoom_in);
-        zoomInBtn.setOnClickListener(v -> { if (mMap != null) mMap.animateCamera(CameraUpdateFactory.zoomBy(1)); });
-
-        ImageButton zoomOutBtn = this.findViewById(R.id.zoom_out);
-        zoomOutBtn.setOnClickListener(v -> { if (mMap != null) mMap.animateCamera(CameraUpdateFactory.zoomBy(-1)); });
+        MapPanels.bind(findViewById(R.id.drawer_layout), this::openMenu, () -> {
+            if (mLocationFollowLock) setLocationFollowLock(false);
+            else locateAndLockCurrentPosition();
+        }, () -> zoomMap(1), () -> zoomMap(-1));
 
         findViewById(R.id.keyRequiredTip).setOnClickListener(v ->
                 TiandituMaps.showKeyInputDialog(this, this::reloadMapKeyIfNeeded));
@@ -611,11 +606,10 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                     TiandituMaps.showKeyInputDialog(this, this::reloadMapKeyIfNeeded), 600);
         }
 
-        ImageButton locateBtn = this.findViewById(R.id.locate_lock);
-        locateBtn.setOnClickListener(v -> {
-            if (mLocationFollowLock) setLocationFollowLock(false);
-            else locateAndLockCurrentPosition();
-        });
+    }
+
+    private void zoomMap(int delta) {
+        if (mMap != null) mMap.animateCamera(CameraUpdateFactory.zoomBy(delta));
     }
 
     //标定选择的位置
@@ -627,7 +621,10 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
     private void initGoBtn() {
         mButtonStart = findViewById(R.id.faBtnStart);
-        mButtonStart.setOnClickListener(this::doGoLocation);
+        mButtonStart.setOnClickListener(v -> {
+            if (routeGps != null && isMockServStart) openRoutes(false);
+            else doGoLocation(v);
+        });
     }
 
     private void markMap() {
@@ -644,7 +641,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         }
         findViewById(R.id.fromPoint).setVisibility(View.GONE);
         mMarkLatLngMap = null; renderSelectedPoint();
-        renderSelectedPoint();
         if (mMap != null && (mCurrentLat != 0.0 || mCurrentLon != 0.0)) {
             mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(mCurrentLat, mCurrentLon), 16.0));
         }
@@ -655,6 +651,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         double lon=intent.getDoubleExtra("history_lon",0);
         intent.removeExtra("history_lon");
         if(!canPickPoint())return;
+        if (routePage != null && routePage.visible()) showPosition();
         mMarkName=intent.getStringExtra("history_name");
         mMarkLatLngMap=new LatLng(intent.getDoubleExtra("history_lat",0),lon);
         markMap();
@@ -685,6 +682,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     void showPosition(){
         routePage.hidePage();
         findViewById(R.id.drawer_layout).setVisibility(View.VISIBLE);
+        refreshPanel();
     }
     void runRoute(String name){
         if(isMockServStart||name==null||name.isEmpty())return;
@@ -736,7 +734,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         if(isMockServStart)stopGoLocation();
         if(routeFloat!=null)routeFloat.close();
         routeFloat=null;routeGps=null;routeBounds=null;routePaused=false;
-        mButtonStart.setImageResource(R.drawable.ic_position);
+        refreshPanel();
         clearRouteOverlaysOnMap();
         renderSelectedPoint();
     }
@@ -761,7 +759,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         startForegroundService(job);
         boundToGo=bindService(job,mConnection,BIND_AUTO_CREATE);
         isMockServStart=true;
-        mButtonStart.setImageResource(R.drawable.ic_fly);
+        refreshPanel();
         positionHandler.post(followMock);
         showRouteFloat();
     }
@@ -773,7 +771,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 .setPositiveButton("停止并进入",(d,w)->{
                     if(routeGps!=null)clearRoute();
                     else if(isMockServStart)stopGoLocation();
-                    mButtonStart.setImageResource(R.drawable.ic_position);
+                    refreshPanel();
                     openRoutes(fromPoint);
                 }).show();
             return;
@@ -794,10 +792,13 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             if(!isMockServStart||isDestroyed())return;
             if(mServiceBinder!=null && mMap!=null){
                 double[] xy=mServiceBinder.position();
+                boolean moving=xy[3]>0 && !routePaused && (mCurrentLon!=xy[0] || mCurrentLat!=xy[1]);
                 mCurrentLon=xy[0];mCurrentLat=xy[1];
+                refreshPanel();
                 LatLng point=new LatLng(mCurrentLat,mCurrentLon);
                 updateBlueDotOnMap(point);
-                if (routePage != null) routePage.setUserLocation(mCurrentLon, mCurrentLat);
+                heading.update(point,(float)xy[2],moving);
+                if (routePage != null) routePage.setUserLocation(mCurrentLon,mCurrentLat,(float)xy[2],moving);
                 if (mLocationFollowLock) mMap.moveCamera(CameraUpdateFactory.newLatLng(point));
                 try {
                     LatLngBounds bounds=mMap.getProjection().getVisibleRegion().latLngBounds;
@@ -834,6 +835,9 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         Intent serviceGoIntent = new Intent(MainActivity.this, ServiceGo.class);
         stopService(serviceGoIntent);
         isMockServStart = false;
+        heading.hide();
+        if(routePage!=null)routePage.setUserLocation(mCurrentLon,mCurrentLat,0,false);
+        refreshPanel();
         positionHandler.removeCallbacks(followMock);
         mServiceBinder=null;
     }
@@ -861,7 +865,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 stopGoLocation();
                 Snackbar.make(v, "模拟位置已终止", Snackbar.LENGTH_LONG)
                         .setAction("Action", null).show();
-                mButtonStart.setImageResource(R.drawable.ic_position);
+                refreshPanel();
             } else {
                 double alt = Double.parseDouble(sharedPreferences.getString("setting_altitude", "55.0"));
                 if(mServiceBinder==null)return;
@@ -887,7 +891,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                             .setAction("Action", null).show();
                 } else {
                     startGoLocation();
-                    mButtonStart.setImageResource(R.drawable.ic_fly);
+                    refreshPanel();
                     Snackbar.make(v, "模拟位置已启动", Snackbar.LENGTH_LONG)
                             .setAction("Action", null).show();
 

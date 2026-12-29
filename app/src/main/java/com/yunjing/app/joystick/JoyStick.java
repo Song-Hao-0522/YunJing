@@ -329,22 +329,11 @@ public class JoyStick extends View {
                 }
             }
         });
-        /* 方向键点击处理 */
+        // 始终使用原生圆形摇杆。
         RockerView rckView = mJoystickLayout.findViewById(R.id.joystick_rocker);
         rckView.setListener(this::processDirection);
 
-        /* 方向键点击处理 */
-        ButtonView btnView = mJoystickLayout.findViewById(R.id.joystick_button);
-        btnView.setListener(this::processDirection);
-
-        /* 这里用来决定摇杆类型 */
-        if (sharedPreferences.getString("setting_joystick_type", "0").equals("0")) {
-            rckView.setVisibility(VISIBLE);
-            btnView.setVisibility(GONE);
-        } else {
-            rckView.setVisibility(GONE);
-            btnView.setVisibility(VISIBLE);
-        }
+        // 始终使用原生圆形摇杆。
     }
 
     private final android.os.Handler motion = new android.os.Handler(android.os.Looper.getMainLooper());

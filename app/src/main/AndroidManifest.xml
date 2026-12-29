@@ -30,11 +30,10 @@
         android:theme="@style/AppTheme">
 
         <activity
-            android:name=".CoordinateActivity"
+            android:name=".CoordinateActivity" android:theme="@style/YjPanel"
             android:exported="false"
             android:launchMode="singleTask"
-            android:screenOrientation="portrait"
-            android:theme="@style/AppTheme.NoActionBar" />
+            android:windowSoftInputMode="adjustResize" />
         <service
             android:name="com.yunjing.app.service.ServiceGo"
             android:exported="false"
@@ -69,12 +68,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".SettingsActivity"
+            android:name=".SettingsActivity" android:theme="@style/YjPanel"
             android:exported="false"
             android:label="@string/app_settings" />
 
         <activity
-            android:name=".HistoryActivity"
+            android:name=".HistoryActivity" android:theme="@style/YjPanel"
             android:exported="false"
             android:label="@string/app_history" />
 

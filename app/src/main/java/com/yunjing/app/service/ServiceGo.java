@@ -236,6 +236,8 @@ public class ServiceGo extends Service {
                                 data.putDouble("length",current.length);
                                 data.putLong("elapsed",now-began);
                                 data.putDouble("segment",current.segment);
+                                data.putFloat("bearing",mCurBea);
+                                data.putBoolean("moving",mSpeed>0);
                                 result.send(3,data);
                             }
                             }
@@ -390,7 +392,7 @@ public class ServiceGo extends Service {
     }
 
     public class ServiceGoBinder extends Binder {
-        public double[] position(){return new double[]{mCurLng,mCurLat,mCurBea};}
+        public double[] position(){return new double[]{mCurLng,mCurLat,mCurBea,mSpeed};}
         public void setPosition(double lng, double lat, double alt) {
             if (path!=null || mJoyStick==null) return;
             mCurLng = lng;

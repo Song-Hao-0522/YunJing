@@ -1,26 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- welcome_icon is a 2x export of the repository's icon.svg. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="#002A18"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:paddingVertical="24dp">
-
+    android:layout_height="match_parent"
+    android:background="@drawable/ic_launcher_background">
     <ImageView
-        android:layout_width="120dp"
-        android:layout_height="120dp"
-        android:contentDescription="@null"
+        android:layout_width="@dimen/hero_mark"
+        android:layout_height="@dimen/hero_mark"
+        android:layout_gravity="center"
         android:scaleType="fitCenter"
-        android:src="@drawable/yj_brand" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center"
-        android:text="@string/welcome_brand_en"
-        android:textColor="#FCFFF6"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-</LinearLayout>
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/welcome_icon" />
+</FrameLayout>

@@ -61,19 +61,7 @@ public class HistoryActivity extends BaseActivity {
             return;
         }
 
-        /* 为了启动欢迎页全屏，状态栏被设置了透明，但是会导致其他页面状态栏空白
-         * 这里设计如下：
-         * 1. 除了 WelcomeActivity 之外的所有 Activity 均继承 BaseActivity
-         * 2. WelcomeActivity 单独处理，其他 Activity 手动填充 StatusBar
-         * */
-        getWindow().setStatusBarColor(getResources().getColor(R.color.colorPrimary, this.getTheme()));
-
-        setContentView(R.layout.activity_history);
-
-        ActionBar actionBar = getSupportActionBar();
-        if(actionBar != null) {
-            actionBar.setDisplayHomeAsUpEnabled(true);
-        }
+        UiSheet.page(this,"历史记录",R.layout.activity_history,this::clearAll);
 
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
 
@@ -102,39 +90,26 @@ public class HistoryActivity extends BaseActivity {
         super.onDestroy();
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        // Inflate the menu; this add items to the action bar if it is present.
-        getMenuInflater().inflate(R.menu.menu_history, menu);
-        return true;
+    private void clearAll() {
+        new AlertDialog.Builder(this)
+            .setTitle("清空历史记录？").setMessage("确定要删除全部历史记录吗？")
+            .setPositiveButton("清空",(dialog,which)->{
+                if(deleteRecord(-1)){
+                    GoUtils.DisplayToast(this,getString(R.string.history_delete_ok));
+                    updateRecordList();
+                }
+            }).setNegativeButton("取消",null).show();
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        int id = item.getItemId();
-
-        if (id == android.R.id.home) {
-            this.finish(); // back button
-            return true;
-        } else if (id ==  R.id.action_delete) {
-            new AlertDialog.Builder(HistoryActivity.this)
-                    .setTitle("警告")//这里是表头的内容
-                    .setMessage("确定要删除全部历史记录吗?")//这里是中间显示的具体信息
-                    .setPositiveButton("确定",
-                            (dialog, which) -> {
-                                if (deleteRecord(-1)) {
-                                    GoUtils.DisplayToast(this, getResources().getString(R.string.history_delete_ok));
-                                    updateRecordList();
-                                }
-                            })
-                    .setNegativeButton("取消",
-                            (dialog, which) -> {
-                            })
-                    .show();
-            return true;
-        }
-
-        return super.onOptionsItemSelected(item);
+    private void bindHistory(SimpleAdapter adapter) {
+        adapter.setViewBinder((view,data,text)->{
+            if(view.getId()==R.id.LocationID){
+                View row=(View)view.getParent().getParent();
+                row.findViewById(R.id.deleteRecord).setOnClickListener(v->showDeleteDialog(text));
+            }
+            return false;
+        });
+        mRecordListView.setAdapter(adapter);
     }
 
     private void initLocationDataBase() {
@@ -250,7 +225,7 @@ public class HistoryActivity extends BaseActivity {
                             R.layout.history_item,
                             new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM}, // 与下面数组元素要一一对应
                             new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
-                    mRecordListView.setAdapter(simAdapt);
+                    bindHistory(simAdapt);
                 } else {
                     List<Map<String, Object>> searchRet = new ArrayList<>();
                     for (int i = 0; i < mAllRecord.size(); i++){
@@ -265,7 +240,7 @@ public class HistoryActivity extends BaseActivity {
                                 R.layout.history_item,
                                 new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM}, // 与下面数组元素要一一对应
                                 new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
-                        mRecordListView.setAdapter(simAdapt);
+                        bindHistory(simAdapt);
                     } else {
                         GoUtils.DisplayToast(HistoryActivity.this, getResources().getString(R.string.history_error_search));
                         SimpleAdapter simAdapt = new SimpleAdapter(
@@ -274,7 +249,7 @@ public class HistoryActivity extends BaseActivity {
                                 R.layout.history_item,
                                 new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM}, // 与下面数组元素要一一对应
                                 new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
-                        mRecordListView.setAdapter(simAdapt);
+                        bindHistory(simAdapt);
                     }
                 }
 
@@ -416,7 +391,7 @@ public class HistoryActivity extends BaseActivity {
                         R.layout.history_item,
                         new String[]{KEY_ID, KEY_LOCATION, KEY_TIME, KEY_LNG_LAT_WGS, KEY_LNG_LAT_CUSTOM},
                         new int[]{R.id.LocationID, R.id.LocationText, R.id.TimeText, R.id.WGSLatLngText, R.id.BDLatLngText});
-                mRecordListView.setAdapter(simAdapt);
+                bindHistory(simAdapt);
             } catch (Exception e) {
                 Log.e("HistoryActivity", "ERROR - updateRecordList");
             }

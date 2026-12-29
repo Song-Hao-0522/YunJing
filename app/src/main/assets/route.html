@@ -1,28 +1,83 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>云径 · 路线</title>
 <style>
-*{box-sizing:border-box}body{--ink:#182e32;--faint:#64787b;--teal:#007d70;--light:#e4f5ee;--border:#dfe7e7;margin:0;color:var(--ink);font:14px/1.45 "Segoe UI","Microsoft Yahei",sans-serif;background:#eaf0f0}button,input,select{font:inherit;color:inherit}button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;border-radius:10px;padding:10px 15px;font-weight:600;transition:background .13s;touch-action:manipulation}button:hover{background:#eef4f3}button:active{transform:scale(.98)}button:disabled{opacity:.38;cursor:default;transform:none}button:focus-visible,input:focus-visible{outline:3px solid #77c9bd;outline-offset:2px}.ico{width:20px;height:20px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.main{color:white;background:var(--teal);box-shadow:0 2px 3px #007d7020}.main:hover{background:#00695d}.danger{background:#c03832;color:white}.danger:hover{background:#aa302a}.red{color:#bb3d35}.border{border:1px solid var(--border);background:#fff}.mini{padding:8px}.accent{color:var(--teal)}.muted,small{color:var(--faint)}.spacer{flex:1}.row{display:flex;align-items:center;gap:10px}.wrap{max-width:1240px;margin:auto;padding:0 24px 18px;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center}.mast{width:100%;height:66px;flex:none;display:flex;align-items:center;gap:11px}.logo{background:var(--teal);color:white;display:grid;place-items:center;width:33px;height:33px;border-radius:10px}.mast b{font-size:18px}.mast>span{border-left:1px solid #bccdce;padding-left:13px;color:#53676b}.mast button{color:#43595e;font-size:13px;padding:9px}.mast .ico{width:17px}.mast .logo .ico{width:22px;height:22px}.app{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;width:100%;overflow:hidden;border:1px solid #cddadb;border-radius:20px;background:white;box-shadow:0 12px 40px #23484712}.top{display:flex;gap:10px;align-items:center;min-height:66px;padding:10px 20px;border-bottom:1px solid var(--border)}.top h1{font-size:19px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.2px}.top .title{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;padding:6px 3px}.title .ico{margin-left:7px;width:16px;color:#668184}.tag{display:inline-flex;align-items:center;background:#e6f5ef;color:#006c60;border-radius:8px;padding:4px 9px;font-size:12px;white-space:nowrap}.body{display:flex;flex:1;min-height:0}.canvas{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;background:#d9ebde;isolation:isolate}#map{width:100%;height:100%;display:block;touch-action:none;user-select:none;cursor:grab}#map[data-mode=add]{cursor:crosshair}#map[data-mode=move] .hit{cursor:move}#map[data-mode=del] .hit{cursor:pointer}#map:active{cursor:grabbing}#map text{pointer-events:none}#map .hit{pointer-events:all;fill:transparent}.overlay{position:absolute;z-index:2;background:white;border:1px solid #24453f14;box-shadow:0 3px 13px #28443f20;border-radius:14px}.tools{left:19px;top:50%;transform:translateY(-50%);padding:5px;display:grid;gap:3px}.tools button{display:flex;flex-direction:column;gap:3px;font-size:12px;width:59px;height:60px;padding:3px;font-weight:500}.tools .ico{width:22px;height:22px}.tools .chosen{color:#fff;background:var(--teal);font-weight:600}.tools .chosen.remove{background:#c3443c}.tools hr{width:80%;border:none;border-top:1px solid var(--border);margin:2px auto}.guide{top:17px;left:50%;transform:translateX(-50%);padding:10px 17px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:24px;color:#274746;max-width:calc(100% - 185px);white-space:nowrap;font-size:13px}.guide .ico{color:var(--teal);width:17px;height:17px}.guide button{font-size:12px;padding:3px 7px;background:#e2f4ef;color:#006958}.zoom{position:absolute;right:19px;bottom:23px;display:grid;gap:10px}.zoom section{display:grid;background:white;padding:2px;border-radius:11px;box-shadow:0 3px 13px #28443f20}.zoom button{width:42px;height:41px;padding:0}.zoom section+section button+button{border-top:1px solid #e3ebeb;border-radius:0 0 10px 10px}.legend{position:absolute;left:17px;bottom:11px;display:flex;align-items:end;gap:13px;font-size:11px;color:#425851;text-shadow:-1px 0 white,1px 0 white,0 1px white,0 -1px white;pointer-events:none}.scale{text-align:center;border-bottom:2px solid #40594c}.tips{position:absolute;right:18px;top:17px}.tips button{background:white;border-radius:30px;box-shadow:0 2px 9px #18443e1a}.footer{display:flex;gap:18px;align-items:center;min-height:82px;padding:12px 23px;border-top:1px solid var(--border)}.stats{display:flex;align-items:center;gap:24px}.stats>div{display:grid;gap:1px}.stats>div+div{border-left:1px solid var(--border);padding-left:24px}.stats small{font-size:12px}.stats b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}.stats em{font-size:12px;font-style:normal;font-weight:400;color:#52706a}.footer .main,.footer .danger{min-width:138px;min-height:45px;font-size:15px}.nav{border-top:1px solid var(--border);display:flex;justify-content:space-evenly;flex:none;padding:6px;background:white}.nav button{color:#657577;gap:8px;min-width:125px;padding:8px 18px}.nav .on{color:var(--teal);background:var(--light)}.library{width:330px;overflow:auto;border-right:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:10px;background:#f8fafa}.card{display:flex;gap:12px;align-items:center;padding:15px 12px;border:1px solid #e1e8e7;background:#fff;border-radius:13px;cursor:pointer}.card.selected{background:#f0fbf7;border:1.5px solid var(--teal);padding:14.5px 11.5px}.card>div{min-width:0;flex:1}.card b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{display:block;margin-top:5px;white-space:nowrap}.card svg.thumb{width:56px;height:54px;background:#e6f1ed;border-radius:10px;flex:none}.card button{padding:6px}.library>small{padding:0 3px}.empty{margin:auto;text-align:center;color:var(--faint);padding:20px}.dialog{width:min(380px,91vw);padding:24px;border:none;border-radius:19px;box-shadow:0 16px 80px #102d3940;color:var(--ink)}.dialog::backdrop{background:#122f3b61;backdrop-filter:blur(2px)}.dialog h2{font-size:18px;margin:0 0 13px;overflow-wrap:anywhere}.dialog p{color:#516567;line-height:1.7;margin:8px 0 20px;overflow-wrap:anywhere}.dialog label{display:block;margin:15px 0 6px;color:#516567;font-size:13px}.dialog input,.search input{border-radius:9px;padding:10px 12px;border:1px solid #c5d4d4;width:100%;background:white;min-width:0}.dialog .row{justify-content:flex-end;margin-top:20px}.dialog .opt{display:flex;width:100%;justify-content:flex-start;font-size:15px;padding:13px}.error{color:#ac3427;font-size:13px;margin-top:5px}.search{top:18px;left:50%;transform:translateX(-50%);padding:5px;width:min(395px,80%)}.search input{border:0}.notice{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:165px;background:#1d3335ed;border-radius:11px;padding:10px 17px;color:white;pointer-events:none;text-align:center;max-width:88%;white-space:nowrap}.bar{height:5px;background:#e3efea}.bar div{height:100%;background:#068777}.runtime{display:flex;align-items:center;gap:10px}.runtime select{padding:9px;border:1px solid #cededd;border-radius:8px;background:white}.footnote{display:flex;align-items:center;gap:6px;margin:11px auto 0;font-size:12px;color:#64807d}.footnote .ico{width:14px;height:14px}.app{container-type:inline-size}.app.phone{max-width:405px}.phone .body{flex-direction:column}.spacer{min-width:0}.textcut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-@container (max-width:760px){.top{min-height:55px;padding:6px 10px;gap:5px}.top h1,.top .title{font-size:16px}.top .main{font-size:13px;padding:9px}.top .tag{display:none}.body{flex-direction:column}.library{width:100%;max-height:34%;padding:9px;gap:6px;border-bottom:1px solid var(--border)}.card,.card.selected{padding:8px 10px;border-width:1px}.card svg.thumb{height:40px;width:44px}.card small{margin-top:2px}.library>small{display:none}.guide{top:10px;max-width:96%;padding:8px 11px;font-size:12px;gap:5px}.guide .ico{display:none}.tools{left:9px;top:53%;padding:4px}.tools button{height:clamp(40px,7vh,55px);width:48px;font-size:11px;gap:1px}.tools .ico{width:19px;height:19px}.zoom{right:10px;bottom:24px;gap:6px}.zoom button{height:36px;width:36px}.footer{flex-wrap:wrap;padding:9px 13px;gap:9px;min-height:0}.stats{gap:12px;flex:1;justify-content:space-between;min-width:100%}.stats>div+div{padding-left:12px}.stats b{font-size:16px}.stats small{font-size:11px}.footer .main,.footer .danger,.footer .border{flex:1;min-height:40px;min-width:0;font-size:14px;padding:9px}.footer .spacer{display:none}.nav{padding:4px}.nav button{min-width:102px;padding:7px 13px}.notice{bottom:177px;font-size:12px}.tips{right:9px;top:9px}.tips button{padding:7px;font-size:12px}.legend{left:8px;bottom:6px}.runtime{width:100%;gap:6px}.runtime select{padding:9px 4px}}
-@media(max-width:760px){.wrap{padding:0}.mast{height:44px;padding:0 10px;gap:7px}.mast .logo{height:25px;width:25px;border-radius:7px}.mast b{font-size:15px}.mast>span{font-size:12px;padding-left:7px}.mast button{font-size:12px;padding:5px}.app{border-radius:0;border:0}.footnote,#screen{display:none}}
-@media(max-height:640px){.footnote{display:none}.mast{height:40px}.wrap{padding-bottom:0}.top{min-height:43px;padding-block:3px}.footer{min-height:0;padding-block:6px}.tools button{height:40px;gap:0;font-size:11px}.tools .ico{width:17px;height:17px}.guide{top:6px;padding-block:6px}.nav{padding:2px}.zoom{bottom:8px}.zoom button{height:32px}.stats b{font-size:15px}}
 
-body,.app,.canvas,html,.wrap{background:transparent!important}
-.wrap{height:100vh;padding:0;max-width:none}.app{border:0;border-radius:0;box-shadow:none}
-.top,.footer,.nav{background:white}.legend{display:none}.app{height:100%}
-.guide,.tools,.zoom,.tips{user-select:none}.top,.library,.footer,.nav{user-select:none}
-.card svg.thumb{max-width:55px}.notice{white-space:normal;width:max-content;bottom:25%;z-index:20}
-@media(max-height:620px) and (min-width:761px){.tools button{height:43px}.tools{top:51%}.footer{min-height:60px}.top{min-height:50px}.nav{padding:5px}.guide{top:12px}.zoom{bottom:18px}.stats b{font-size:17px}}
-@media(max-width:760px){.library{flex-shrink:0;max-height:34%}.top{min-height:54px}.footer{min-height:92px}.nav{min-height:48px}.stats{gap:6px}.tools button{height:clamp(38px,6.5vh,56px)}}
-@media(max-height:480px){.tools{top:51%}.tools button{height:34px;gap:0;font-size:10px}.tools button svg{height:15px}.tools hr{margin:0}.guide{top:4px}.footer{padding-block:4px}.nav{padding:2px}}
-@media(max-width:760px) and (max-height:490px){.body{flex-direction:row}.library{max-height:100%;width:38%}.footer{min-height:52px;flex-wrap:nowrap}.stats{min-width:auto}.stats>div:nth-child(1),.stats>div:nth-child(4){display:none}.nav{min-height:37px}.guide{font-size:11px}.tools{left:4px}.top{min-height:42px}.card svg.thumb{display:none}.runtime{width:auto}}
-.routeName{display:flex;align-items:center;gap:9px;min-width:0;font-size:17px;font-weight:600;padding:5px;color:#006f63}.routeName span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.top .routeName svg{flex:none}.chooser{width:min(480px,94vw);max-height:86vh;padding:17px}.chooser .library{max-height:48vh;width:100%;padding:9px 0;background:white;border:none}.chooser .row{justify-content:space-between;margin:0 0 10px;display:flex;align-items:center}.chooser h2{margin:0}.chooser .card{flex:none;text-align:left}.chooser .thumb{display:block!important}.liveBox{display:flex;align-items:center;gap:15px;flex:1;flex-wrap:wrap}.readings{display:flex;align-items:center;gap:24px;font-variant-numeric:tabular-nums}.readings small{display:block}.readings b{font-size:18px}.modes{display:flex;align-items:center;gap:4px;margin-left:auto}.modes button{font-size:14px;padding:9px 12px;border-radius:9px;background:#edf5f4;color:#146e62}.modes .active{background:#007d70;color:white}.liveBox .danger{min-width:64px}.liveBox .border{min-width:75px}.top .mini{flex-shrink:0}.liveTag{color:#007d70;font-weight:600}.runFoot{position:relative}.meter{position:absolute;left:0;top:0;height:3px;background:#008a79;transition:width .15s linear}.finish{font-size:13px;color:#007d70}
-@media(max-width:880px){.readings{width:100%;justify-content:space-between;gap:7px}.liveBox{gap:8px}.modes{margin:0;flex:1}.modes button{flex:1;white-space:nowrap;padding:9px 5px}.liveBox .border,.liveBox .danger{padding:8px;min-width:53px;flex:none}.readings b{font-size:15px}.routeName{font-size:15px;gap:4px}.routeName svg{display:none}.top .border{padding:8px;font-size:13px}.chooser .card small{font-size:11px}.chooser .card{gap:5px}}
-.summary{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:6;white-space:nowrap;background:#143b38ed;color:white;padding:10px 15px;border-radius:12px;font-size:13px;box-shadow:0 2px 10px #113a3826}
-@media(max-width:500px){.summary{font-size:11px;padding:9px 8px;left:45%}.liveBox button{font-size:12px}.top{gap:3px}.top .mini{padding:4px}.top .main{font-size:12px}.top .border{font-size:12px}.routeName{font-size:14px}.top .main svg{display:none}}
-</style></head><body><div class="wrap"><main class="app" id="app"></main></div>
-<dialog class="dialog" id="modal"></dialog>
+:root{--pine:#073e32;--lime:#d7fa74;--ink:#142f28;--sub:#73817d;--line:#e8eeea;--bg:#f0f4f1;--shadow:0 4px 15px #16332714,0 1px 3px #173c3210;--pad:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,button,input,textarea,select{font:14px/1.45 system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+body{margin:0;background:transparent;overflow:hidden;user-select:none}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-weight:600;border:0;background:none;padding:0 10px;min-height:40px;border-radius:13px;transition:transform .15s,filter .2s}button:active{transform:scale(.96)}button:hover{filter:brightness(.96)}button:disabled{opacity:.32;cursor:default}button:focus-visible{outline:2px solid #81bb94}svg{vertical-align:middle;flex:none}small,.muted{color:var(--sub);font-size:12px}b,h2,h3,strong{letter-spacing:-.35px}h2,h3,p{margin:0}h2{font-size:21px}h3{font-size:16px}input,textarea,select{width:100%;min-width:0;outline:none;border:1px solid #d9e2db;background:#f8faf8;padding:12px 13px;border-radius:12px;font-size:15px;user-select:text}input:focus,textarea:focus{border-color:#39866f}textarea{min-height:110px;resize:vertical}#app{display:flex;flex-direction:column;height:100vh;position:relative;isolation:isolate}
+.row,.actions,.tools,.tip{display:flex;align-items:center;gap:9px}.tools{flex-direction:column}.stretch,.fill{flex:1;min-width:0}.fill{text-align:left;justify-content:flex-start}.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.round{padding:0;min-width:40px;width:40px;height:40px}.dark,.primary{background:var(--pine);color:white}.primary svg{color:var(--lime)}.soft{background:var(--bg);color:var(--pine)}.lime{background:var(--pine);color:var(--lime)}.danger{color:#b83e32;background:#fff0ed}.tools,.tip,.island{background:#fff;box-shadow:var(--shadow)}
+.tip{width:max-content;max-width:96%;margin:12px auto 0;border-radius:21px;font-size:12px;padding:9px 14px;gap:6px;font-weight:600}.tip button{padding:0 6px;min-height:30px;color:#147455}.tools{position:absolute;left:13px;top:50%;transform:translateY(-50%);border-radius:17px;gap:2px;padding:5px}.tools button{width:48px;height:clamp(43px,6.9vh,58px);font-size:11px;flex-direction:column;gap:2px;padding:0}.tools button.dark{color:var(--lime)}.tools button:last-child{border-top:1px solid var(--line)}
+.island{border-radius:15px}.editlink{position:absolute;right:var(--pad);top:13px;min-height:39px;font-size:13px;padding:0 13px}.sheet p,.copy{font-size:13px;color:#61746b;line-height:1.75;overflow-wrap:anywhere;margin:10px 0}.sheet h3{margin:15px 0 8px}.sheet .row{gap:8px}.opt{width:100%;padding:10px 2px;min-height:52px;border-radius:0;border-bottom:1px solid var(--line);justify-content:flex-start;gap:13px;text-align:left}.opt svg{color:#306550}.opt small{display:block;font-weight:400;margin-top:2px}.opt b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}.opt.red,.opt.red svg{color:#b34840}.sheet .tip{width:100%;justify-content:center;background:#f0f6e7;box-shadow:none}.sheet .actions button{font-size:14px}.sheet .logo{width:42px}.tiny button{padding:0 8px;min-height:35px;font-size:12px}.sheet label{display:block;margin:9px 0;font-size:13px}.sheet .number{width:95px;padding:8px;font-size:14px}.sheet input[type=checkbox],#welcome input{width:17px;height:17px;accent-color:#12583d}.sheet code{display:block;background:var(--bg);border-radius:13px;padding:10px;font-size:12px;overflow-wrap:anywhere;user-select:text}.sheet .tag{margin-left:auto}.sheet .item{gap:3px}.sheet .item .opt{border:0;width:auto}.sheet .item .round{width:42px;min-width:42px;height:44px}
+@keyframes rise{from{transform:translateY(12px);opacity:.4}}@keyframes fade{from{opacity:0}}
+.actions{display:flex;margin-top:15px;gap:10px}.actions button{flex:1;min-height:49px;font-size:15px;border-radius:15px}
+html,body,#app{height:100%;width:100%;overflow:hidden;background:transparent;overscroll-behavior:none}
+#app{position:relative;isolation:isolate}#field{position:absolute;isolation:isolate;display:flow-root}
+#map{position:absolute;left:0;width:100%;touch-action:none}#float{pointer-events:none}#float>*{pointer-events:auto}
+dialog .item.row button::before{inset:2px 0;border-radius:14px}
+.sheet .opt{border:none;padding-inline:12px;border-radius:15px}
+.sheet .item .opt{gap:10px;padding-inline:10px}
+.sheet .item small{overflow-wrap:anywhere}
+:where(.sheet,.tools,.tip) button:not(.primary,.danger,.dark,.lime,.active),.editlink{
+ position:relative;isolation:isolate;filter:none;--glow:linear-gradient(105deg,rgba(48,151,111,.13),rgba(138,206,143,.09));--glow-ink:#09533d
+}
+.editlink{position:absolute}
+.sheet .opt.red,.sheet [data-a^="removeHistory"]{--glow:linear-gradient(105deg,#dc62461c,#f095780e);--glow-ink:#ad3e34}
+:where(.sheet,.tools,.tip) button:not(.primary,.danger,.dark,.lime,.active)::before,.editlink::before{
+ content:"";position:absolute;inset:1px;z-index:-1;border-radius:12px;pointer-events:none;background:var(--glow);box-shadow:inset 0 0 0 1px rgba(62,132,95,.045),0 2px 10px rgba(44,120,86,.045);opacity:0;transition:opacity .16s ease
+}
+.sheet button.opt::before{inset:2px 0;border-radius:14px}
+:where(.sheet,.tools,.tip) button:not(.primary,.danger,.dark,.lime,.active):enabled:is(:hover,:focus-visible,:active),.editlink:is(:hover,:focus-visible,:active){color:var(--glow-ink);filter:none}
+:where(.sheet,.tools,.tip) button:enabled:is(:hover,:focus-visible,:active)::before,.editlink:is(:hover,:focus-visible,:active)::before{opacity:1}
+.sheet .opt:not(.red) svg:last-child{color:#81988d}
+.sheet .opt:not(.red):is(:hover,:focus-visible,:active) svg:last-child{color:#308664}
+@media(prefers-reduced-motion:reduce){button,button::before{transition:none!important}}
+.ico{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.summary{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);max-width:94%;width:max-content;white-space:normal;background:#fff;box-shadow:var(--shadow);font-size:12px}
+.summary:active{transform:translateX(-50%)}
+dialog{margin:auto auto 0;padding:14px 19px 20px;border:0;width:100%;max-width:100%;max-height:90%;border-radius:26px 26px 0 0;color:var(--ink)}
+dialog::backdrop{background:#0c291f51}
+dialog[open]{animation:rise .18s}
+dialog:before{display:block;content:'';width:36px;border-radius:2px;background:#dce4df;height:4px;margin:0 auto 12px}
+dialog h2{margin:4px 0 13px;overflow-wrap:anywhere}
+dialog .row{margin-top:14px;justify-content:space-between}
+dialog .row button{flex:1;min-height:45px;padding:0 6px;background:var(--bg)}
+dialog .row button.main{color:white;background:var(--pine)}
+dialog .row button.red,dialog .row button.danger{background:#fff0ed;color:#b83e32}
+dialog .row .round{flex:none;min-height:40px}
+dialog .item.row{margin:0}
+dialog .item.row{align-items:stretch}dialog .item.row button{background:none;padding:10px;height:auto;min-height:54px}dialog .item.row button.round{height:auto}
+.library{margin:10px 0;max-height:48vh;overflow:auto}
+.empty{padding:20px;color:var(--sub)}
+.error{color:#b83e32}input{margin-top:5px}
+.notice{position:absolute;pointer-events:none;z-index:6;left:50%;transform:translateX(-50%);bottom:36%;background:#102f29ee;color:white;padding:10px 15px;border-radius:13px;width:max-content;max-width:92%;font-size:13px}
+.sheet .presets{display:flex;gap:6px;margin-top:10px}
+@media(min-aspect-ratio:13/10){
+ :root{--pad:12px}.tools{top:56%}.tip{font-size:11px}.actions button{min-height:40px;font-size:13px}
+ dialog{margin:auto;width:min(440px,96vw);max-height:94%;border-radius:20px}
+ .library{max-height:44vh}
+}
+.summary{max-width:calc(100% - 92px);left:calc(50% - 26px)}
+
+</style></head><body><main id="app"></main>
+<dialog class="sheet" id="modal"></dialog>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
-const icons={pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',route:'M5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M8 5.5h8a3.25 3.25 0 0 1 0 6.5H8a3.25 3.25 0 0 0 0 6.5h8.5M19 21a2.5 2.5 0 1 1 0-5 2.5 2.5 0 1 1 0 5',undo:'M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2',add:'M12 5v14M5 12h14M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',plus:'M12 5v14M5 12h14',minus:'M5 12h14',trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',edit:'M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5M14 6l4 4',fit:'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',back:'M19 12H4m7-7-7 7 7 7',play:'M6 4v16l14-8Z',pause:'M8 5v14M16 5v14',stop:'M5 5h14v14H5Z',ok:'m4 12 5 5L20 6',phone:'M6 2h12v20H6ZM11 19h2',pc:'M2 4h20v14H2zM12 18v4m-4 0h8',more:'M5 12h.1m6.9 0h.1m6.9 0h.1',search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',save:'M5 3h11l5 5v13H3V3zM8 3v6h8V3M8 21v-7h8v7',copy:'M9 9h12v12H9zM6 15H3V3h12v3'};
+const paths={
+pin:'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+route:'M8 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9M21 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+menu:'M3 6h18M3 12h13M3 18h18',plus:'M5 12h14M12 5v14',back:'M20 12H4m7-7-7 7 7 7',right:'m9 6 6 6-6 6',down:'m6 9 6 6 6-6',close:'M6 6l12 12M6 18 18 6',
+layers:'M2 8 12 3l10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',more:'M5 12h.5m6.3 0h.5m6.3 0h.5',search:'M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0m-2 5 6 6',
+edit:'m4 16 13-13 4 4-13 13-5 1zM14 6l4 4M14 20h7',del:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+undo:'M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-1',move:'M2 12h20M12 2v20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+play:'M7 4 20 12 7 20Z',pause:'M8 5v14M16 5v14',stop:'M6 6h12v12H6z',send:'M3 11 21 3l-8 18-2-8z',
+copy:'M9 8h12v13H9zM5 16H3V3h12v2',check:'m4 12 5 5L20 6',time:'M3 10a9 9 0 1 1 1 7M3 4v6h6M12 7v5l4 2',
+fit:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+speed:'M3 18a10 10 0 1 1 18 0M12 15l5-6M4 14h1m2-6 1 1m4-4v1M11 16a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
+settings:'M3 6h5m4 0h9M3 17h10m4 0h4M12 6a2 2 0 1 0-4 0 2 2 0 1 0 4 0M17 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0',
+lock:'M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3M12 14v3',unlock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0M12 14v3',
+key:'M10 14a6 6 0 1 1 2 2L7 21H3v-4l7-7M16 7h.1',home:'M3 10 12 3l9 7v11H3ZM10 21v-7h4v7',
+external:'M14 4h6v6M20 4 10 14M10 5H4v15h15v-6',phone:'M6 2h12v20H6zM11 18h2',wide:'M2 6h20v12H2zM18 11v2',dual:'M2 4h8v16H2zM14 4h8v16h-8z'
+}
+const icons={...paths,trash:paths.del,add:paths.plus,save:paths.check,ok:paths.check};
 function icon(id){return '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico"><path '+(id==='more'?'style="stroke-width:4"':'')+' d="'+icons[id]+'"/></svg>'}
 function btn(id,txt,ic='',cls='',attr=''){return '<button type="button" data-a="'+id+'" class="'+cls+'" '+attr+'>'+(ic?icon(ic):'')+txt+'</button>'}
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -46,14 +101,19 @@ const dist=(a,b)=>111195.08*Math.hypot((a[0]-b[0])*Math.cos((a[1]+b[1])*Math.PI/
 function bounds(pts){let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);let a=Math.min(...xs),b=Math.min(...ys),c=Math.max(...xs),d=Math.max(...ys);return [a,b,c-a,d-b]}
 let projected=[];
 function syncMap(recenter=true){
- const m=$('#map');if(!m)return;
- const b=m.getBoundingClientRect();
- if(b.width&&b.height)Native.viewport(window.devicePixelRatio,b.x,b.y,b.width,b.height,JSON.stringify(route()?.points||[]),page==='edit'?(b.width<760?76:105):56,recenter);
+ const map=$('#map'),field=$('#field');if(!map)return;
+ const rect=JSON.parse(Native.mapFrame());if(!rect.length)return;
+ const ratio=window.devicePixelRatio;
+ const [x,y,w,h,mapHeight]=rect.map(n=>n/ratio);
+ Object.assign(field.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+ Object.assign(map.style,{top:-y+'px',height:mapHeight+'px'});
+ Native.viewport(ratio,x,0,w,mapHeight,JSON.stringify(route()?.points||[]),page==='edit'?(w<760?86:105):56,recenter);
 }
 function fit(){syncMap(true);requestAnimationFrame(()=>draw())}
 const world=p=>JSON.parse(Native.world(p[0],p[1]));
 let live=null,finalStats=null;
 function draw(){
+ Native.gestureMode(page==='edit'&&mode==='move'&&!extra,modal.open);
  if(!$('#map'))return;
  const pts=route()?.points||[];
  Native.path(JSON.stringify(pts),page==='edit'?picked:-1,dragPoint?picked:-1,dragPoint?.[0]||0,dragPoint?.[1]||0)
@@ -61,26 +121,24 @@ function draw(){
 function reopen(edit,point){
  selectedPin=point;
  if(edit&&!live)openEditor(null,true);
- else {syncMap(false);draw()}
+ else {syncMap(!live && page==="list" && !!current());draw()}
 }
 function showRoutes(){
  modal.classList.add('chooser');
  modal.onclose=()=>{modal.classList.remove('chooser');modal.onclose=null};
- modal.innerHTML='<div class="row"><h2>全部路线 · '+routes.length+'</h2>'+btn('cancel','关闭','','border')+'</div><input id="filter" placeholder="搜索路线名称" autocomplete="off">'+library();
+ modal.innerHTML='<div class="row"><h2>全部路线</h2>'+btn('cancel','','close','round soft','aria-label="关闭"')+'</div><input id="filter" placeholder="搜索路线名" autocomplete="off">'+library()+'<div class="actions">'+btn('new','新建路线','plus','primary')+'</div>';
  const filter=$('#filter');
  filter.oninput=()=>modal.querySelectorAll('.card').forEach(c=>c.style.display=c.querySelector('b').textContent.toLowerCase().includes(filter.value.trim().toLowerCase())?'':'none');
  modal.onclick=e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const id=+b.dataset.id;
   modal.onclick=null;modal.classList.remove('chooser');modal.close();
+  if(b.dataset.a==='new')openEditor(null);
   if(b.dataset.a==='more')manage(id);
   if(b.dataset.a==='choose'){chosen=id;finalStats=null;Native.select(current().name);render()}
  };
  modal.onclose=()=>{modal.onclick=null;modal.classList.remove('chooser');modal.onclose=null};
  modal.showModal()
-}
-function liveFooter(){
- return '<div class="meter" id="meter"></div><div class="liveBox"><div class="readings"><div><small>当前时速</small><b id="km"></b> km/h</div><div><small>运动时间</small><b id="duration"></b></div><div><small>已走 / 全程</small><b id="covered"></b> m</div></div><div class="modes">'+['走路','跑步','骑车'].map((n,i)=>btn('preset',n,'','','data-id="'+i+'"')).join('')+'</div>'+btn('liveSpeed','自定义','','border')+btn('end','停止','','danger')+'</div>'
 }
 function startLive(speed){
  live={speed,paused:false,d:0,t:0,total:len(current().points)};finalStats=null;
@@ -88,18 +146,13 @@ function startLive(speed){
 }
 function liveState(paused,speed){
  if(!live)return;
- live.paused=paused;live.speed=speed;
- $('.liveTag').textContent=paused?'已暂停':'模拟中';document.querySelector('[data-a=toggle]').textContent=paused?'继续':'暂停';
- document.querySelectorAll('.modes button').forEach((b,i)=>b.classList.toggle('active',boot.presets[i]===speed));
+ live.paused=paused;live.speed=speed;updatePanels();
  liveTick(live.d,live.t,live.total)
 }
 function liveTick(d,t,total){
  if(!live)return;
  Object.assign(live,{d,t,total});
- $('#km').textContent=(live.paused?0:live.speed*3.6).toFixed(1);
- $('#duration').textContent=time(Math.floor(t/1000));
- $('#covered').textContent=Math.round(d)+' / '+Math.round(total);
- $('#meter').style.width=(100*d/total)+'%'
+ Native.tick((live.paused?0:live.speed*3.6).toFixed(1)+' km/h',time(Math.floor(t/1000)),Math.round(d)+' / '+Math.round(total)+' m',total?d/total:0,boot.presets.indexOf(live.speed))
 }
 function endLive(done){
  if(!live)return;
@@ -107,32 +160,57 @@ function endLive(done){
  live=null;if(modal.open)modal.close();render()
 }
 function changeZoom(f,anchor){let m=$('#map'),a=anchor||[m.clientWidth/2,m.clientHeight/2];Native.scale(Math.log2(f),a[0],a[1])}
-function stats(r){let n=r?.points.length||0,d=r?len(r.points):0;return '<div class="stats"><div><small>节点</small><b>'+n+' <em>个</em></b></div><div><small>总距离</small><b>'+Math.round(d)+' <em>米</em></b></div><div><small>速度</small><b>'+(r?.speed||'—')+' <em>m/s</em></b></div><div><small>预计用时</small><b>'+time(d/(r?.speed||1))+'</b></div></div>'}
-function thumb(raw){let p=raw.map(([x,y])=>[x*Math.cos(raw[0][1]*Math.PI/180),-y]);let [a,b,w,h]=bounds(p),k=Math.min(40/(w||0.000001),39/(h||0.000001));return '<svg class="thumb" viewBox="0 0 56 54"><polyline fill="none" stroke="#008675" stroke-linejoin="round" stroke-width="2" points="'+p.map(([x,y])=>[28+(x-a-w/2)*k,27+(y-b-h/2)*k]).join(' ')+'"/>'+[p[0],p.at(-1)].map(([x,y],i)=>'<circle cx="'+(28+(x-a-w/2)*k)+'" cy="'+(27+(y-b-h/2)*k)+'" r="3" fill="'+(i?'#e46c3c':'#007c6b')+'"/>').join('')+'</svg>'}
-function library(){return '<aside class="library"><small>已保存 · '+routes.length+' 条</small>'+(routes.length?routes.map(r=>'<div class="card '+(r.id===chosen?'selected':'')+'" tabindex="0" role="button" data-a="choose" data-id="'+r.id+'">'+thumb(r.points)+'<div><b>'+esc(r.name)+'</b><small>'+Math.round(len(r.points))+' 米 · '+r.points.length+' 个节点 · '+r.speed+' m/s</small></div>'+btn('more','','more','mini','aria-label="管理路线" data-id="'+r.id+'"')+'</div>').join(''):'<div class="empty">还没有路线<br>点右上角「新建路线」开始</div>')+'</aside>'}
-function tools(){return '<div class="tools overlay">'+[['add','加节点','add'],['del','删除','trash'],['move','编辑','move'],['undo','撤销','undo']].map(([id,t,i])=>(id==='undo'?'<hr>':'')+btn(id,t,i,(mode===id?'chosen ':'')+(id==='del'?'remove':''),id==='undo'&&!undo.length?'disabled':'')).join('')+'</div>'}
-function hint(){let label=mode==='add'?'点击地图，按顺序添加节点':mode==='del'?'点击要删除的编号，确认后自动连线':picked===-1?'选择一个节点，再拖动或点击新位置':extra?'点地图，在第 '+(picked+1)+' 点后插入':'已选第 '+(picked+1)+' 点，点击新位置';
-return '<div class="guide overlay">'+icon(mode==='add'?'plus':mode==='del'?'trash':'move')+label+(picked>=0?(extra?'':btn('insert','后插点'))+btn('cancelPick','取消'):'')+'</div>'}
-function mapArea(){return '<div class="canvas">'+(finalStats?'<button class="summary" data-a="dismiss">'+esc(finalStats)+'　×</button>':'')+' <div id="map" role="img" aria-label="路线地图" data-mode="'+(page==='edit'?mode:'pan')+'"></div><div id="float">'+(page==='edit'?tools()+hint():page==='list'&&current()&&!live?'<div class="tips">'+btn('edit','编辑路线','edit')+'</div>':'')+'</div><div class="zoom"><section>'+btn('fit','','fit','','title="显示整条路线"')+'</section><section>'+btn('in','','plus','','title="放大"')+btn('out','','minus','','title="缩小"')+'</section></div><div class="legend"><div class="scale"></div>示意地图 · © 天地图</div></div>'}
-function nav(){return '<nav class="nav">'+btn('pos','位置','pin','')+btn('list','路线','route','on')+'</nav>'}
-function header(){if(page==='edit')return btn('list','','back','mini','aria-label="返回路线列表"')+'<button class="title" data-a="name">'+esc(draft.name||'新建路线')+icon('edit')+'</button><span class="tag">'+(dirty?'未保存':'编辑路线')+'</span><div class="spacer"></div>'+btn('save','保存路线','save','main');
-if(live)return '<h1>'+esc(current().name)+'</h1><div class="spacer"></div><span class="liveTag">'+(live.paused?'已暂停':'模拟中')+'</span>'+btn('toggle',live.paused?'继续':'暂停','','border');
-return (current()?'<button class="routeName" data-a="routes">'+icon('route')+'<span>'+esc(current().name)+'</span> ▾</button>'+btn('more','','more','mini','data-id="'+chosen+'"'):'<h1>我的路线</h1>')+'<div class="spacer"></div>'+btn('routes','全部路线','','border')+btn('new','新建路线','plus','main')
+function library(){
+ return '<aside class="library">'+(routes.length?routes.map(r=>'<div class="card row item">'+btn('choose','<div class="stretch"><b>'+esc(r.name)+'</b><small>'+r.points.length+' 个节点 · '+Math.round(len(r.points))+' 米 · '+r.speed+' m/s</small></div>',r.id===chosen?'check':'route','opt stretch','data-id="'+r.id+'"')+btn('more','','more','round','aria-label="管理路线" data-id="'+r.id+'"')+'</div>').join(''):'<div class="empty">还没有路线</div>')+'</aside>'
 }
-function footer(){if(live)return liveFooter();if(!route())return '<span class="muted">新建一条路线后即可开始模拟</span>';
-return stats(route())+'<div class="spacer"></div>'+btn('speed','调整速度','','border')+(page==='list'?btn('start','开始模拟','play','main'):'')}
-function render(){projected=[];gesture=null;dragPoint=null;app.innerHTML='<header class="top">'+header()+'</header><div class="body">'+mapArea()+'</div>'+'<section class="footer '+(live?'runFoot':'')+'">'+footer()+'</section>'+nav();wire();fit();}
-function refresh(){if(page==='edit'){$('#float').innerHTML=tools()+hint();$('#map').dataset.mode=mode;$('.top').innerHTML=header()}$('.footer').innerHTML=footer();draw()}
+function tools(){return '<div class="tools">'+[['add','加节点','plus'],['del','删除','del'],['move','编辑','move'],['undo','撤销','undo']].map(([id,t,i])=>btn(id,t,i,mode===id?(id==='del'?'danger':'dark'):'',id==='undo'&&!undo.length?'disabled':'')).join('')+'</div>'}
+function hint(){let label=mode==='add'?'点击地图，按顺序添加节点':mode==='del'?'点击要删除的编号，确认后自动连线':picked===-1?'选择一个节点，再拖动或点击新位置':extra?'点地图，在第 '+(picked+1)+' 点后插入':'已选第 '+(picked+1)+' 点，点击新位置';
+return '<div class="tip">'+label+(picked>=0?(extra?'':btn('insert','后插点'))+btn('cancelPick','取消'):'')+'</div>'}
+function mapArea(){
+ const summary=finalStats?btn('dismiss',esc(finalStats),'close','summary'):'';
+ const controls=page==='edit'?tools()+hint():current()&&!live?btn('edit','编辑路线','edit','island editlink'):'';
+ return '<div id="map"></div><div id="float">'+summary+controls+'</div>'
+}
+function updatePanels(){
+ const r=route();
+ const mode=live?'live':page==='edit'?'edit':r?'list':'empty';
+ const title=r?.name||(page==='edit'?'新建路线':'全部路线');
+ const distance=r?len(r.points):0;
+ const values=r?[r.points.length+' 个',Math.round(distance)+' 米',r.speed+' m/s',time(distance/r.speed)]:[];
+ Native.panels(mode,title,!!live?.paused,values.join('|'))
+}
+function render(){
+ projected=[];gesture=null;dragPoint=null;
+ app.innerHTML='<div id="field">'+mapArea()+'</div>';
+ updatePanels();wire();fit()
+}
+function refresh(){
+ if(page==='edit'){$('#float').innerHTML=tools()+hint();}
+ updatePanels();draw()
+}
 function resetPick(){picked=-1;extra=false;dragPoint=null}
 function openEditor(r,fromPin=false){finalStats=null;page='edit';draft=r?copy(r):{id:null,name:'',speed:3,points:fromPin?[selectedPin.slice()]:[]};initial=JSON.stringify(draft);dirty=fromPin;mode='add';undo=[];resetPick();render()}
 function mutate(next){const pts=next.points;if(pts.length>512)return toast('最多添加 512 个节点');if(pts.some((p,i)=>i&&dist(p,pts[i-1])<.1)){dragPoint=null;draw();return toast('相邻节点过近，请重新选点')}
 undo.push(copy(draft));if(undo.length>60)undo.shift();draft=next;changed()}
 function changed(){resetPick();dirty=JSON.stringify(draft)!==initial;refresh()}
 function changePoints(fn){let n=copy(draft);fn(n.points);mutate(n)}
-function navigate(p){if(p==='pos'){Native.useRoute(current()?.name||'',false);return}page=p;resetPick();render()}
+function navigate(p){
+ // Only called after discard, successful persistence, or an unmodified exit.
+ if(page==='edit'){
+  page='list';draft=null;initial='';dirty=false;undo=[];mode='add';resetPick();
+  render()
+ }
+ if(p==='pos')Native.useRoute(current()?.name||'',false)
+}
 function leave(p){if(page==='edit'&&dirty){dialog('保存路线修改？','离开前可以保存，也可以放弃本次修改。',[['继续编辑'],['放弃',()=>navigate(p),'red'],['保存',()=>save(p),'main']]);return}navigate(p)}
 function dialog(title,msg,actions){modal.innerHTML='<h2>'+esc(title)+'</h2><p>'+esc(msg)+'</p><div class="row"></div>';actions.forEach(([label,fn,cls])=>{let b=document.createElement('button');b.textContent=label;b.className=cls||'';b.onclick=()=>{modal.close();if(fn)fn()};modal.querySelector('.row').append(b)});modal.showModal()}
-function ask(title,label,val,kind,ok,fn){modal.innerHTML='<form><h2>'+esc(title)+'</h2><label for="answer">'+esc(label)+'</label><input id="answer" autocomplete="off" '+(kind==='speed'?'inputmode="decimal"':'maxlength="32"')+'><div class="error"></div><div class="row"><button type="button" id="no">取消</button><button class="main">'+ok+'</button></div></form>';let v=$('#answer');v.value=val;$('#no').onclick=()=>modal.close();modal.querySelector('form').onsubmit=e=>{e.preventDefault();let value=v.value.trim(),error='';if(kind==='speed'){value=Number(value);if(!(value>=.1&&value<=30))error='请输入 0.1 至 30 米/秒'}else{if(!value)error='请填写路线名称';else if(routes.some(r=>r.id!==kind&&r.name===value))error='已有同名路线，请换一个名字'}if(error){$('.error').textContent=error;return}modal.close();fn(value)};modal.showModal();v.select()}
+function ask(title,label,val,kind,ok,fn){modal.innerHTML='<form><h2>'+esc(title)+'</h2><label for="answer">'+esc(label)+'</label><input id="answer" autocomplete="off" '+(kind==='speed'?'inputmode="decimal"':'maxlength="32"')+'><div class="error"></div><div class="row"><button type="button" id="no">取消</button><button class="main">'+ok+'</button></div></form>';let v=$('#answer');v.value=val;
+if(kind==='speed'){
+ let group=document.createElement('div');group.className='presets';
+ ['走路','跑步','骑车'].forEach((t,i)=>{let b=document.createElement('button');b.type='button';b.className='soft stretch';b.textContent=t+' '+boot.presets[i];b.onclick=()=>v.value=boot.presets[i];group.appendChild(b)});
+ v.after(group)
+}
+$('#no').onclick=()=>modal.close();modal.querySelector('form').onsubmit=e=>{e.preventDefault();let value=v.value.trim(),error='';if(kind==='speed'){value=Number(value);if(!(value>=.1&&value<=30))error='请输入 0.1 至 30 米/秒'}else{if(!value)error='请填写路线名称';else if(routes.some(r=>r.id!==kind&&r.name===value))error='已有同名路线，请换一个名字'}if(error){$('.error').textContent=error;return}modal.close();fn(value)};modal.showModal();v.select()}
 function save(p='list'){if(draft.points.length<2){toast('至少添加两个节点才能保存');return}
 function finish(name){
  const r={...copy(draft),name,id:draft.id??Date.now()};
@@ -143,7 +221,7 @@ function finish(name){
 if(!draft.name)ask('保存路线','路线名称','','name','保存',finish);else finish(draft.name)}
 function manage(id){const r=routes.find(x=>x.id===id);modal.innerHTML='<h2>'+esc(r.name)+'</h2>'+btn('edit','编辑路线','edit','opt')+btn('rename','重命名','edit','opt')+btn('copy','复制路线','copy','opt')+btn('delete','删除路线','trash','opt red')+btn('cancel','取消','','opt');
 modal.querySelectorAll('button').forEach(b=>b.onclick=()=>{modal.close();switch(b.dataset.a){case 'edit':chosen=id;openEditor(r);break;case 'rename':ask('重命名','路线名称',r.name,id,'保存',v=>{if(updateRow(id,{name:v}))render()});break;case 'copy':ask('复制路线','另存为',r.name.slice(0,26)+' 副本',null,'复制',v=>{const item={...copy(r),id:Date.now(),name:v};if(persist([item,...routes],item.id))render()});break;case 'delete':dialog('删除路线？','将删除「'+r.name+'」和其中的 '+r.points.length+' 个节点。',[['取消'],['删除路线',()=>{const next=routes.filter(x=>x.id!==id);if(!persist(next,chosen===id?next[0]?.id:chosen))return;render();toast('路线已删除')},'danger']]);break}});modal.showModal()}
-function hit(pt){projected=JSON.parse(Native.project(JSON.stringify(draft.points)));let best=19,k=-1;draft.points.forEach((p,i)=>{let d=pxDist(projected[i]||[-500,-500],pt);if(d<best){best=d;k=i}});return k}
+function hit(pt){projected=JSON.parse(Native.project(JSON.stringify(draft.points)));let best=22,k=-1;draft.points.forEach((p,i)=>{let d=pxDist(projected[i]||[-500,-500],pt);if(d<best){best=d;k=i}});return k}
 function tap(p){let w=world(p);if(w.length!==2)return;if(page!=='edit')return;
 let i=hit(p);if(mode==='add'){changePoints(pts=>pts.push(w));return}
 if(mode==='del'){
@@ -168,18 +246,20 @@ map.onpointerup=e=>{let g=gesture,p=pos(e);pointers.delete(e.pointerId);if(!g)re
 if(!g.drag&&pxDist(g.p,p)<=5)tap(p);else if(g.k<0){}else if(g.k>=0){dragPoint=null;if(p[0]<0||p[1]<0||p[0]>map.clientWidth||p[1]>map.clientHeight){resetPick();refresh();return}changePoints(pts=>pts[g.k]=world(p))}};
 map.onpointercancel=e=>{pointers.delete(e.pointerId);gesture=null;dragPoint=null;draw()};map.onwheel=e=>{e.preventDefault();changeZoom(e.deltaY>0?.81:1.23,pos(e))};
 }
-app.addEventListener('click',e=>{let b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,id=+b.dataset.id;
+app.addEventListener('click',e=>{let b=e.target.closest('[data-a]');if(!b||b.disabled)return;routeAction(b.dataset.a,+b.dataset.id,b)});
+function routeAction(a,id,b){
 switch(a){
+case 'menu':Native.openMenu();break;
 case 'pos':leave(a);break;
 case 'list':if(page==='edit')leave(a);break;
 case 'routes':showRoutes();break;
 case 'dismiss':finalStats=null;b.remove();break;
 case 'toggle':Native.pause();break;
 case 'end':Native.stop();break;
-case 'preset':Native.speed(boot.presets[id]);break;
+case 'walk':case 'run':case 'bike':Native.speed(boot.presets[['walk','run','bike'].indexOf(a)]);break;
 case 'liveSpeed':ask('实时调速','移动速度（米/秒）',live.speed,'speed','确定',v=>Native.speed(v));break;
 case 'new':openEditor(null);break;case 'edit':openEditor(current());break;
-case 'choose':chosen=id;Native.select(current().name);document.querySelectorAll('.card').forEach(c=>c.classList.toggle('selected',+c.dataset.id===id));$('.footer').innerHTML=footer();fit();break;
+case 'choose':chosen=id;Native.select(current().name);document.querySelectorAll('.card').forEach(c=>c.classList.toggle('selected',+c.dataset.id===id));updatePanels();fit();break;
 case 'more':manage(id);break;
 case 'name':ask('路线名称','名称',draft.name,draft.id,'确定',v=>{if(v!==draft.name)mutate({...draft,name:v})});break;
 case 'save':save();break;
@@ -189,16 +269,25 @@ case 'undo':if(undo.length){draft=undo.pop();changed()}break;
 case 'cancelPick':resetPick();refresh();break;case 'insert':extra=true;refresh();break;
 case 'fit':fit();break;case 'in':changeZoom(2);break;case 'out':changeZoom(.5);break;
 case 'start':if(current())Native.useRoute(current().name,true);break;
-}});
+}}
 app.onkeydown=e=>{if(e.target.classList.contains('card')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}};
 function androidBack(){if(modal.open){modal.close();return}if(page==='edit'){if(picked!==-1){resetPick();refresh()}else leave('list');return}Native.useRoute(current()?.name||'',false)}
 window.routeReady=true;Native.ready();
+new MutationObserver(()=>Native.gestureMode(page==='edit'&&mode==='move'&&!extra,modal.open)).observe(modal,{attributes:true,attributeFilter:['open']});
+// A node can open this dialog on pointerup. Its trailing click isn't a backdrop tap.
+let backdropDown=false;
+modal.addEventListener('pointerdown',e=>{
+ const b=modal.getBoundingClientRect();
+ backdropDown=e.target===modal && (e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom);
+});
 modal.addEventListener('click',e=>{
- if(e.target!==modal)return;
+ if(!backdropDown || e.target!==modal)return;
+ backdropDown=false;
  const b=modal.getBoundingClientRect();
  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)modal.close();
 });
 if(boot.from)openEditor(null,true);else render();
+new ResizeObserver(()=>{if(!modal.open)syncMap(false)}).observe(app);
 let lastWidth=innerWidth;window.addEventListener('resize',()=>{if(modal.open)return;const changed=lastWidth!==innerWidth;lastWidth=innerWidth;syncMap(changed)});
 setTimeout(()=>syncMap(false),500);
 </script></body></html>
