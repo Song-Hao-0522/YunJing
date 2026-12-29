@@ -163,9 +163,9 @@ let k=page==='edit'&&mode==='move'&&!extra?hit(p):-1;gesture={p,prev:p,k,drag:fa
 map.onpointermove=e=>{if(!gesture||!pointers.has(e.pointerId))return;let p=pos(e);pointers.set(e.pointerId,p);
 if(gesture.pinch){if(pointers.size===2){let [a,b]=[...pointers.values()];let d=pxDist(a,b);if(d>2){changeZoom(d/Math.max(1,gesture.d),[(a[0]+b[0])/2,(a[1]+b[1])/2]);gesture.d=d}}return}
 if(pxDist(gesture.p,p)>5)gesture.drag=true;if(!gesture.drag)return;
-if(gesture.k>=0){picked=gesture.k;dragPoint=p}else{Native.pan(gesture.p[0]-p[0],gesture.p[1]-p[1],!gesture.panning);gesture.panning=true;return}draw()};
+if(gesture.k>=0){picked=gesture.k;dragPoint=p}draw()};
 map.onpointerup=e=>{let g=gesture,p=pos(e);pointers.delete(e.pointerId);if(!g)return;if(g.pinch){if(!pointers.size)gesture=null;return}gesture=null;
-if(!g.drag&&pxDist(g.p,p)<=5)tap(p);else if(g.k<0){Native.pan(g.p[0]-p[0],g.p[1]-p[1],!g.panning)}else if(g.k>=0){dragPoint=null;if(p[0]<0||p[1]<0||p[0]>map.clientWidth||p[1]>map.clientHeight){resetPick();refresh();return}changePoints(pts=>pts[g.k]=world(p))}};
+if(!g.drag&&pxDist(g.p,p)<=5)tap(p);else if(g.k<0){}else if(g.k>=0){dragPoint=null;if(p[0]<0||p[1]<0||p[0]>map.clientWidth||p[1]>map.clientHeight){resetPick();refresh();return}changePoints(pts=>pts[g.k]=world(p))}};
 map.onpointercancel=e=>{pointers.delete(e.pointerId);gesture=null;dragPoint=null;draw()};map.onwheel=e=>{e.preventDefault();changeZoom(e.deltaY>0?.81:1.23,pos(e))};
 }
 app.addEventListener('click',e=>{let b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,id=+b.dataset.id;

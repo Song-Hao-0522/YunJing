@@ -2,6 +2,9 @@ package com.yunjing.app;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -29,6 +32,7 @@ import org.maplibre.android.maps.MapLibreMap;
 import org.maplibre.android.maps.MapLibreMapOptions;
 import org.maplibre.android.maps.MapView;
 import org.maplibre.android.maps.Style;
+import org.maplibre.android.style.layers.PropertyFactory;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -55,7 +59,6 @@ final class RoutePage extends FrameLayout {
     private static final String SRC_LINE = "rp-line-src";
     private static final String LAYER_LINE = "rp-line-layer";
     private static final String SRC_NODES = "rp-nodes-src";
-    private static final String LAYER_NODES = "rp-nodes-layer";
     private static final String SRC_RUNNER = "rp-runner-src";
     private static final String LAYER_RUNNER = "rp-runner-layer";
     private static final String SRC_ME = "rp-me-src";
@@ -68,8 +71,6 @@ final class RoutePage extends FrameLayout {
     private volatile boolean from;
     private volatile boolean loaded;
     private final ArrayList<LatLng> nodes = new ArrayList<>();
-    private final HashMap<String, Bitmap> icons = new HashMap<>();
-    private final Set<String> addedStyleIcons = new HashSet<>();
     private String lastData = "";
     private int selected = -1;
     private boolean movingPoint;
@@ -80,8 +81,7 @@ final class RoutePage extends FrameLayout {
     private boolean disposed;
     private boolean mapStarted;
     private SharedPreferences store;
-    private LatLng dragCenter;
-    private double lonPerPx, latPerPx;
+    private float touchSlopPx;
     private volatile double density;
     private final Handler main = new Handler(Looper.getMainLooper());
 
@@ -92,6 +92,7 @@ final class RoutePage extends FrameLayout {
         setBackgroundColor(Color.WHITE);
         store = host.getSharedPreferences("saved_run_paths_v1", Context.MODE_PRIVATE);
         density = getResources().getDisplayMetrics().density;
+        touchSlopPx = ViewConfiguration.get(host).getScaledTouchSlop();
 
         TiandituMaps.ensureInit(host);
         MapLibreMapOptions options = MapLibreMapOptions.createFromAttributes(host)
@@ -101,7 +102,7 @@ final class RoutePage extends FrameLayout {
         tiles.onCreate(null);
         addView(tiles, new FrameLayout.LayoutParams(-1, -1));
 
-        panel = new WebView(host);
+        panel = new RouteGestureWebView(host);
         panel.setBackgroundColor(Color.TRANSPARENT);
         addView(panel, new FrameLayout.LayoutParams(-1, -1));
         WebSettings settings = panel.getSettings();
@@ -121,14 +122,13 @@ final class RoutePage extends FrameLayout {
             mlMap.setMaxZoomPreference(18.0);
             LatLng start = origin == null ? new LatLng(39.9, 116.39) : origin;
             mlMap.setCameraPosition(new CameraPosition.Builder().target(start).zoom(zoom > 0 ? zoom : 14).build());
-            mlMap.getUiSettings().setAllGesturesEnabled(false);
+            mlMap.getUiSettings().setAllGesturesEnabled(true);
+            mlMap.addOnCameraMoveListener(this::positionNodeViews);
             mlMap.getUiSettings().setLogoEnabled(false);
             mlMap.getUiSettings().setAttributionEnabled(false);
             mlMap.setStyle(TiandituMaps.baseStyle(host, false), style -> {
                 if (disposed) return;
                 setupRouteLayers(style);
-                addedStyleIcons.clear();
-                icons.clear();
                 lastData = "";
                 js("syncMap(false)");
                 redraw();
@@ -147,7 +147,6 @@ final class RoutePage extends FrameLayout {
 
     private void setupRouteLayers(Style style) {
         TiandituMaps.addLineSourceLayer(style, SRC_LINE, LAYER_LINE, "#008477", 2.6f);
-        TiandituMaps.addBitmapIconLayer(style, SRC_NODES, LAYER_NODES);
         TiandituMaps.addCircleSourceLayer(style, SRC_RUNNER, LAYER_RUNNER, "#2269ff", 7f, "#ffffff", 2f);
         TiandituMaps.addCircleSourceLayer(style, SRC_ME, LAYER_ME, "#1E88E5", 7f, "#ffffff", 3f);
         LatLng me = userPos;
@@ -193,6 +192,7 @@ final class RoutePage extends FrameLayout {
         if (map != null && center != null) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(center, zoom > 0 ? zoom : 14));
         }
+        if (userPos != null && map != null) map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_ME, Collections.singletonList(userPos), null));
         if (loaded && center != null) js("reopen(" + edit + ",[" + center.getLongitude() + "," + center.getLatitude() + "])");
     }
 
@@ -222,32 +222,57 @@ final class RoutePage extends FrameLayout {
             }
             tiles.onDestroy();
         }
-        icons.clear();
     }
 
-    private String iconKey(int index, int color) {
-        String key = index + "-" + Integer.toHexString(color);
-        if (!icons.containsKey(key)) {
-            float density = this.density > 0 ? (float) this.density : 2f;
-            int r = (int) Math.ceil(density * (index >= 100 ? 14 : 11));
-            Bitmap image = Bitmap.createBitmap(r * 2, r * 2, Bitmap.Config.ARGB_8888);
-            image.setDensity(Math.round(density * 160));
-            Canvas c = new Canvas(image);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setColor(color == Color.WHITE ? 0xff007e72 : Color.WHITE);
-            c.drawCircle(r, r, r - 1, p);
-            p.setColor(color);
-            c.drawCircle(r, r, r - (float) density * 2, p);
-            if (index > 0) {
-                p.setFakeBoldText(true);
-                p.setTextSize(density * 10);
-                p.setTextAlign(Paint.Align.CENTER);
-                p.setColor(color == Color.WHITE ? 0xff00695e : Color.WHITE);
-                c.drawText(String.valueOf(index), r, r - (p.ascent() + p.descent()) / 2, p);
-            }
-            icons.put(key, image);
+    private final java.util.List<android.widget.TextView> nodeViews = new java.util.ArrayList<>();
+
+    private android.widget.TextView obtainNodeView(int position) {
+        while (nodeViews.size() <= position) {
+            android.widget.TextView tv = new android.widget.TextView(host);
+            tv.setGravity(android.view.Gravity.CENTER);
+            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 10);
+            tv.setTypeface(null, android.graphics.Typeface.BOLD);
+            addView(tv, 1, new LayoutParams(Math.round(22 * getResources().getDisplayMetrics().density),
+                    Math.round(22 * getResources().getDisplayMetrics().density)));
+            nodeViews.add(tv);
         }
-        return key;
+        return nodeViews.get(position);
+    }
+
+    /** 将编号圆点覆盖层精确贴合到地图投影位置（在透明 WebView 下方、MapView 上方）。 */
+    private void positionNodeViews() {
+        if (map == null || disposed) return;
+        float d = density > 0 ? (float) density : 2f;
+        int sz = Math.round(22 * d);
+        for (int i = 0; i < nodeViews.size(); i++) {
+            android.widget.TextView tv = nodeViews.get(i);
+            if (i >= nodes.size() || tv.getVisibility() != VISIBLE) continue;
+            Point p = pixel(nodes.get(i));
+            int left = tiles.getLeft() + Math.round(p.x - sz / 2f);
+            int top = tiles.getTop() + Math.round(p.y - sz / 2f);
+            tv.setTranslationX(left);
+            tv.setTranslationY(top);
+        }
+    }
+
+    private void updateNodeViews(int pick) {
+        for (int i = 0; i < nodes.size(); i++) {
+            android.widget.TextView tv = obtainNodeView(i);
+            tv.setVisibility(VISIBLE);
+            int color = i == pick ? 0xff1866d1 : i == 0 ? 0xff00865f : i == nodes.size() - 1 ? 0xffdf6633 : Color.WHITE;
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            bg.setColor(color);
+            bg.setStroke(Math.max(2, (int) Math.round(1.8f * density)), color == Color.WHITE ? 0xff007e72 : Color.WHITE);
+            tv.setBackground(bg);
+            tv.setTextColor(color == Color.WHITE ? 0xff00695e : Color.WHITE);
+            tv.setText(String.valueOf(i + 1));
+        }
+        for (int i = nodes.size(); i < nodeViews.size(); i++) {
+            nodeViews.get(i).setVisibility(GONE);
+        }
+        positionNodeViews();
+        if (panel != null) panel.bringToFront();
     }
 
     private void renderNodes(String data, int pick, int drag, double x, double y) {
@@ -272,28 +297,17 @@ final class RoutePage extends FrameLayout {
             nodes.set(drag, pos);
             movingPoint = true;
         }
-        List<String> keys = new ArrayList<>();
-        for (int i = 0; i < nodes.size(); i++) {
-            int color = i == pick ? 0xff1866d1 : i == 0 ? 0xff00865f : i == nodes.size() - 1 ? 0xffdf6633 : Color.WHITE;
-            keys.add(iconKey(i + 1, color));
-        }
+        final List<LatLng> snapshot = new ArrayList<>(nodes);
         map.getStyle(style -> {
             if (disposed) return;
-            for (String k : keys) {
-                if (addedStyleIcons.contains(k)) continue;
-                Bitmap b = icons.get(k);
-                if (b != null) {
-                    style.addImage(k, b);
-                    addedStyleIcons.add(k);
-                }
-            }
-            TiandituMaps.updatePoints(style, SRC_NODES, nodes, keys);
-            TiandituMaps.updateLine(style, SRC_LINE, nodes);
+            TiandituMaps.updateLine(style, SRC_LINE, snapshot);
         });
+        updateNodeViews(pick);
     }
 
     /** 更新路线页上的当前位置蓝点（真实定位或正在模拟的位置，WGS84）。 */
     void setUserLocation(double lon, double lat) {
+        if (lat == 0.0 && lon == 0.0) return;
         LatLng pos = new LatLng(lat, lon);
         userPos = pos;
         if (map != null) {
@@ -426,6 +440,103 @@ final class RoutePage extends FrameLayout {
         }
     }
 
+    /**
+     * 路线页手势面板：单指点击与拖节点交给 WebView JS；单指平移、双指缩放/旋转交给底层 MapLibre 原生手势。
+     * 避免 JS 自行模拟平移缩放造成的增量累加漂移、锚点偏移与松手回弹，使手势手感与位置页完全一致。
+     */
+    private final class RouteGestureWebView extends WebView {
+        private boolean forwardToMap;
+        private MotionEvent initialDown;
+        private float startRawX, startRawY;
+
+        RouteGestureWebView(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            if (map == null || tiles == null) return super.dispatchTouchEvent(ev);
+            int action = ev.getActionMasked();
+
+            if (action == MotionEvent.ACTION_DOWN) {
+                forwardToMap = false;
+                recycleDown();
+                initialDown = MotionEvent.obtain(ev);
+                startRawX = ev.getRawX();
+                startRawY = ev.getRawY();
+            } else if (forwardToMap) {
+                sendToMap(ev);
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    forwardToMap = false;
+                    recycleDown();
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_POINTER_DOWN && ev.getPointerCount() >= 2 && !movingPoint) {
+                enterMapForward(ev);
+                return true;
+            } else if (action == MotionEvent.ACTION_MOVE && !movingPoint && ev.getPointerCount() == 1) {
+                float dx = ev.getRawX() - startRawX, dy = ev.getRawY() - startRawY;
+                if (dx * dx + dy * dy > touchSlopPx * touchSlopPx * 2f && !isNearNodeCss(ev.getX(), ev.getY())) {
+                    enterMapForward(ev);
+                    return true;
+                }
+            }
+
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                recycleDown();
+            }
+            return super.dispatchTouchEvent(ev);
+        }
+
+        private boolean isNearNodeCss(float xCss, float yCss) {
+            if (!from || nodes.isEmpty()) return false;
+            float xPx = xCss * (float) density, yPx = yCss * (float) density;
+            double maxR = 22 * density;
+            for (LatLng n : nodes) {
+                Point p = pixel(n);
+                if (Math.hypot(p.x - xPx, p.y - yPx) <= maxR) return true;
+            }
+            return false;
+        }
+
+        private void enterMapForward(MotionEvent current) {
+            // 1. Cancel WebView/JS gesture cleanly so JS pointercancel resets gesture state (no jump on finger-up)
+            long now = SystemClock.uptimeMillis();
+            MotionEvent cancel = MotionEvent.obtain(current.getDownTime(), now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+            super.dispatchTouchEvent(cancel);
+            cancel.recycle();
+
+            // 2. Feed complete DOWN sequence to MapView so native gesture detector recognizes full pinch/rotate/scroll
+            if (initialDown != null) {
+                MotionEvent d = MotionEvent.obtain(initialDown);
+                offsetToTiles(d);
+                tiles.dispatchTouchEvent(d);
+                d.recycle();
+            }
+            sendToMap(current);
+            forwardToMap = true;
+        }
+
+        private void offsetToTiles(MotionEvent m) {
+            // #map origin and tiles origin coincide; offset by panel vs tiles position defensively
+            m.offsetLocation(panel.getLeft() - tiles.getLeft(), panel.getTop() - tiles.getTop());
+        }
+
+        private void sendToMap(MotionEvent ev) {
+            MotionEvent copy = MotionEvent.obtain(ev);
+            offsetToTiles(copy);
+            tiles.dispatchTouchEvent(copy);
+            copy.recycle();
+        }
+
+        private void recycleDown() {
+            if (initialDown != null) {
+                initialDown.recycle();
+                initialDown = null;
+            }
+        }
+    }
+
     public final class Bridge {
         @JavascriptInterface public String initial() {
             JSONArray routes = new JSONArray();
@@ -522,23 +633,6 @@ final class RoutePage extends FrameLayout {
             return onMap(() -> {
                 LatLng p = atPixel(new Point((int) Math.round(x * density), (int) Math.round(y * density)));
                 return new JSONArray().put(p.getLongitude()).put(p.getLatitude()).toString();
-            });
-        }
-
-        @JavascriptInterface public void pan(double dx, double dy, boolean first) {
-            main.post(() -> {
-                if (panel == null || map == null) return;
-                if (first || dragCenter == null) {
-                    int x = tiles.getWidth() / 2, y = tiles.getHeight() / 2;
-                    dragCenter = map.getCameraPosition().target;
-                    LatLng a = atPixel(new Point(x - 100, y - 100));
-                    LatLng b = atPixel(new Point(x + 100, y + 100));
-                    lonPerPx = (b.getLongitude() - a.getLongitude()) / 200;
-                    latPerPx = (b.getLatitude() - a.getLatitude()) / 200;
-                }
-                map.moveCamera(CameraUpdateFactory.newLatLng(new LatLng(
-                        dragCenter.getLatitude() + dy * density * latPerPx,
-                        dragCenter.getLongitude() + dx * density * lonPerPx)));
             });
         }
 

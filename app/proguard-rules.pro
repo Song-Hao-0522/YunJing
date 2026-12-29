@@ -29,3 +29,12 @@
 -keepattributes JavascriptInterface
 -keep class org.maplibre.geojson.** { *; }
 -keepnames class org.maplibre.android.maps.MapView
+
+# Gson & GeoJSON property serialization
+-keep class com.google.gson.** { *; }
+-dontwarn com.google.gson.**
+-keepattributes Signature
+-keepattributes *Annotation*
+-keepclassmembers,allowobfuscation class * {
+  @com.google.gson.annotations.SerializedName <fields>;
+}

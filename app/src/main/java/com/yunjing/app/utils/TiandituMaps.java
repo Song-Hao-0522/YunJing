@@ -42,7 +42,7 @@ public final class TiandituMaps {
     private static final String LAYER_CIA = "tdt-cia-layer";
     private static final String SRC_CVA = "tdt-cva-src";
     private static final String LAYER_CVA = "tdt-cva-layer";
-    private static final String BASE_STYLE_JSON = "{\"version\":8,\"sources\":{},\"layers\":[{\"id\":\"tdt-bg\",\"type\":\"background\",\"paint\":{\"background-color\":\"#E8EFEA\"}}]}";
+    private static final String BASE_STYLE_JSON = "{\"version\":8,\"glyphs\":\"https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf\",\"sources\":{},\"layers\":[{\"id\":\"tdt-bg\",\"type\":\"background\",\"paint\":{\"background-color\":\"#E8EFEA\"}}]}";
 
     private TiandituMaps() {
     }
@@ -168,7 +168,7 @@ public final class TiandituMaps {
         if (style.getLayer(layerId) != null) return;
         SymbolLayer layer = new SymbolLayer(layerId, sourceId);
         layer.setProperties(
-                PropertyFactory.iconImage(Expression.get("icon")),
+                PropertyFactory.iconImage("{icon}"),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconSize(1f)
         );
