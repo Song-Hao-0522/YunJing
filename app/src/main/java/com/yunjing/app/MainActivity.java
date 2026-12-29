@@ -21,12 +21,8 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
@@ -563,68 +559,12 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             }
         });
 
-        ImageButton curPosBtn = this.findViewById(R.id.cur_position);
-        curPosBtn.setOnClickListener(v->resetMap());
-
         ImageButton zoomInBtn = this.findViewById(R.id.zoom_in);
         zoomInBtn.setOnClickListener(v -> mBaiduMap.animateMapStatus(MapStatusUpdateFactory.zoomIn()));
 
         ImageButton zoomOutBtn = this.findViewById(R.id.zoom_out);
         zoomOutBtn.setOnClickListener(v -> mBaiduMap.animateMapStatus(MapStatusUpdateFactory.zoomOut()));
 
-        ImageButton inputPosBtn = this.findViewById(R.id.input_pos);
-        inputPosBtn.setOnClickListener(v -> {
-            AlertDialog dialog;
-            AlertDialog.Builder builder = new AlertDialog.Builder(MainActivity.this);
-            builder.setTitle("请输入经度和纬度");
-            View view = LayoutInflater.from(MainActivity.this).inflate(R.layout.location_input, null);
-            builder.setView(view);
-            dialog = builder.show();
-
-            EditText dialog_lng = view.findViewById(R.id.joystick_longitude);
-            EditText dialog_lat = view.findViewById(R.id.joystick_latitude);
-            RadioButton rbBD = view.findViewById(R.id.pos_type_bd);
-
-            Button btnGo = view.findViewById(R.id.input_position_ok);
-            btnGo.setOnClickListener(v2 -> {
-                String dialog_lng_str = dialog_lng.getText().toString();
-                String dialog_lat_str = dialog_lat.getText().toString();
-
-                if (TextUtils.isEmpty(dialog_lng_str) || TextUtils.isEmpty(dialog_lat_str)) {
-                    GoUtils.DisplayToast(MainActivity.this,getResources().getString(R.string.app_error_input));
-                } else {
-                    double dialog_lng_double = Double.parseDouble(dialog_lng_str);
-                    double dialog_lat_double = Double.parseDouble(dialog_lat_str);
-
-                    if (dialog_lng_double > 180.0 || dialog_lng_double < -180.0) {
-                        GoUtils.DisplayToast(MainActivity.this,  getResources().getString(R.string.app_error_longitude));
-                    } else {
-                        if (dialog_lat_double > 90.0 || dialog_lat_double < -90.0) {
-                            GoUtils.DisplayToast(MainActivity.this,  getResources().getString(R.string.app_error_latitude));
-                        } else {
-                            if(!canPickPoint())return;
-                            if (rbBD.isChecked()) {
-                                mMarkLatLngMap = new LatLng(dialog_lat_double, dialog_lng_double);
-                            } else {
-                                double[] bdLonLat = MapUtils.wgs2bd09(dialog_lng_double, dialog_lat_double);
-                                mMarkLatLngMap = new LatLng(bdLonLat[1], bdLonLat[0]);
-                            }
-                            mMarkName = "手动输入的坐标";
-
-                            markMap();
-
-                            MapStatusUpdate mapstatusupdate = MapStatusUpdateFactory.newLatLng(mMarkLatLngMap);
-                            mBaiduMap.setMapStatus(mapstatusupdate);
-
-                            dialog.dismiss();
-                        }
-                    }
-                }
-            });
-
-            Button btnCancel = view.findViewById(R.id.input_position_cancel);
-            btnCancel.setOnClickListener(v1 -> dialog.dismiss());
-        });
     }
 
     //标定选择的位置
