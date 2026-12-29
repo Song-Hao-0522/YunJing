@@ -210,26 +210,21 @@ public class FragmentSettings extends PreferenceFragmentCompat {
         String sha1 = "未知";
         try {
             android.content.pm.PackageManager pm = ctx.getPackageManager();
-            byte[] certBytes;
+            byte[] certBytes = new byte[0];
             if (android.os.Build.VERSION.SDK_INT >= 28) {
                 android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
-                if (pi.signingInfo != null && pi.signingInfo.getApkContentsSigners() != null && pi.signingInfo.getApkContentsSigners().length > 0) {
-                    certBytes = pi.signingInfo.getApkContentsSigners()[0].toByteArray();
-                } else {
-                    certBytes = new byte[0];
+                if (pi.signingInfo != null) {
+                    android.content.pm.Signature[] certs = pi.signingInfo.getApkContentsSigners();
+                    if (certs == null || certs.length == 0) certs = pi.signingInfo.getSigningCertificateHistory();
+                    if (certs != null && certs.length > 0) certBytes = certs[0].toByteArray();
                 }
-            } else {
+            }
+            if (certBytes.length == 0) {
                 android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES);
-                certBytes = (pi.signatures != null && pi.signatures.length > 0) ? pi.signatures[0].toByteArray() : new byte[0];
+                if (pi.signatures != null && pi.signatures.length > 0) certBytes = pi.signatures[0].toByteArray();
             }
             if (certBytes.length > 0) {
-                byte[] digest = java.security.MessageDigest.getInstance("SHA-1").digest(certBytes);
-                StringBuilder sb = new StringBuilder();
-                for (byte b : digest) {
-                    if (sb.length() > 0) sb.append(':');
-                    sb.append(String.format(java.util.Locale.ROOT, "%02X", b & 0xff));
-                }
-                sha1 = sb.toString();
+                sha1 = formatSha1(java.security.MessageDigest.getInstance("SHA-1").digest(certBytes));
             }
         } catch (Exception e) {
             sha1 = "读取失败";
@@ -248,6 +243,15 @@ public class FragmentSettings extends PreferenceFragmentCompat {
                 .setNegativeButton("复制 SHA1", (d, w) -> copyToClipboard(ctx, finalSha1))
                 .setNeutralButton("关闭", null)
                 .show();
+    }
+
+    static String formatSha1(byte[] digest) {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : digest) {
+            if (sb.length() > 0) sb.append(':');
+            sb.append(String.format(java.util.Locale.ROOT, "%02X", b & 0xff));
+        }
+        return sb.toString();
     }
 
     private void copyToClipboard(Context ctx, String text) {
