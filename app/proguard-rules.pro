@@ -22,3 +22,10 @@
 
 -keep class org.maplibre.** { *; }
 -dontwarn org.maplibre.**
+
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepattributes JavascriptInterface
+-keep class org.maplibre.geojson.** { *; }
+-keepnames class org.maplibre.android.maps.MapView
