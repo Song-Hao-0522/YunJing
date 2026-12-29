@@ -1,11 +1,21 @@
 package com.yunjing.app.utils;
 
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.SharedPreferences;
+import android.text.InputType;
+import android.view.Gravity;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
+import java.security.MessageDigest;
+import java.util.Locale;
 
 import androidx.preference.PreferenceManager;
 
-import com.yunjing.app.BuildConfig;
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.geometry.LatLng;
 import org.maplibre.android.maps.Style;
@@ -55,20 +65,135 @@ public final class TiandituMaps {
         MapLibre.getInstance(context.getApplicationContext());
     }
 
-    /** 优先使用用户在设置中自行填写的 Key；未填写时使用构建注入的默认 Key。 */
+    /** 仅使用用户自己在 App 内填写的天地图 Key；安装包不内置公共 Key。 */
     public static String effectiveKey(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         String custom = prefs.getString(PREFS_CUSTOM_KEY, "");
-        return selectKey(custom, BuildConfig.TIANDITU_KEY);
+        return custom == null ? "" : custom.trim();
     }
 
     public static boolean hasMapKey(Context context) {
         return !effectiveKey(context).isEmpty();
     }
 
-    public static boolean hasCustomKey(Context context) {
-        String custom = PreferenceManager.getDefaultSharedPreferences(context).getString(PREFS_CUSTOM_KEY, "");
-        return custom != null && !custom.trim().isEmpty();
+    /** 读取当前运行包真实的签名证书 SHA1（用于申请 Key 的安全码填写）。 */
+    public static String currentSigningSha1(Context context) {
+        try {
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            String pkg = context.getPackageName();
+            byte[] certBytes = new byte[0];
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+                if (pi.signingInfo != null) {
+                    android.content.pm.Signature[] certs = pi.signingInfo.getApkContentsSigners();
+                    if (certs == null || certs.length == 0) certs = pi.signingInfo.getSigningCertificateHistory();
+                    if (certs != null && certs.length > 0) certBytes = certs[0].toByteArray();
+                }
+            }
+            if (certBytes.length == 0) {
+                android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES);
+                if (pi.signatures != null && pi.signatures.length > 0) certBytes = pi.signatures[0].toByteArray();
+            }
+            if (certBytes.length == 0) return "未知";
+            byte[] digest = MessageDigest.getInstance("SHA-1").digest(certBytes);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest) {
+                if (sb.length() > 0) sb.append(':');
+                sb.append(String.format(Locale.ROOT, "%02X", b & 0xff));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "读取失败";
+        }
+    }
+
+    /** 弹出自定义天地图 Key 输入对话框（含申请引导与包名/SHA1 一键复制），保存成功后回调 onSaved。 */
+    public static void showKeyInputDialog(Context context, Runnable onSaved) {
+        String pkg = context.getPackageName();
+        String sha1 = currentSigningSha1(context);
+        float d = context.getResources().getDisplayMetrics().density;
+        int pad = Math.round(20 * d);
+
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad, pad, Math.round(8 * d));
+
+        TextView guide = new TextView(context);
+        guide.setTextSize(14);
+        guide.setTextColor(0xFF2B3A35);
+        guide.setText("本地图服务不内置公共密钥，需要填写你自己申请的天地图 Key 才能使用。\n\n免费申请步骤：\n1. 点击下方按钮复制「包名与 SHA1」，或复制控制台网址到浏览器打开；\n2. 在天地图控制台注册并创建「安卓端」应用，填入下方包名与 SHA1；\n3. 把申请到的 Key 粘贴到下方输入框保存即可。\n（「经纬度单程·无需地图」模式不需要 Key）");
+        box.addView(guide);
+
+        TextView codeTv = new TextView(context);
+        codeTv.setTextSize(11.5f);
+        codeTv.setTextColor(0xFF0A4D40);
+        codeTv.setBackgroundColor(0xFFF0F6F4);
+        codeTv.setPadding(Math.round(10 * d), Math.round(8 * d), Math.round(10 * d), Math.round(8 * d));
+        LinearLayout.LayoutParams lpCode = new LinearLayout.LayoutParams(-1, -2);
+        lpCode.setMargins(0, Math.round(12 * d), 0, Math.round(8 * d));
+        codeTv.setText("包名：" + pkg + "\n签名 SHA1：" + sha1);
+        box.addView(codeTv, lpCode);
+
+        LinearLayout btnRow = new LinearLayout(context);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        android.widget.Button copyInfoBtn = new android.widget.Button(context);
+        copyInfoBtn.setText("复制包名与SHA1");
+        copyInfoBtn.setTextSize(12.5f);
+        copyInfoBtn.setOnClickListener(v -> copyText(context, "YunJing 天地图申请信息",
+                "应用类型：安卓端\n包名：" + pkg + "\n发布版SHA1：" + sha1));
+        btnRow.addView(copyInfoBtn, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        android.widget.Button copyUrlBtn = new android.widget.Button(context);
+        copyUrlBtn.setText("复制申请网址");
+        copyUrlBtn.setTextSize(12.5f);
+        copyUrlBtn.setOnClickListener(v -> copyText(context, "天地图控制台", "https://console.tianditu.gov.cn/api/key"));
+        LinearLayout.LayoutParams lpBtn2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        lpBtn2.setMargins(Math.round(10 * d), 0, 0, 0);
+        btnRow.addView(copyUrlBtn, lpBtn2);
+        box.addView(btnRow);
+
+        EditText input = new EditText(context);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setSingleLine(true);
+        input.setHint("在此粘贴你的天地图 Key（tk）");
+        String existing = effectiveKey(context);
+        if (!existing.isEmpty()) {
+            input.setText(existing);
+            input.setSelection(existing.length());
+        }
+        LinearLayout.LayoutParams lpInput = new LinearLayout.LayoutParams(-1, -2);
+        lpInput.setMargins(0, Math.round(10 * d), 0, 0);
+        box.addView(input, lpInput);
+
+        AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle("填写你的天地图 Key")
+                .setView(box)
+                .setPositiveButton("保存并使用", null)
+                .setNegativeButton("取消", null)
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String val = input.getText().toString().trim();
+                if (val.isEmpty()) {
+                    Toast.makeText(context, "Key 不能为空，请先填写或粘贴你的天地图 Key", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                PreferenceManager.getDefaultSharedPreferences(context).edit()
+                        .putString(PREFS_CUSTOM_KEY, val).apply();
+                Toast.makeText(context, "天地图 Key 已保存", Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+                if (onSaved != null) onSaved.run();
+        });
+    }
+
+    private static void copyText(Context context, String label, String text) {
+        ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("YunJing", text));
+            Toast.makeText(context, "已复制到剪贴板", Toast.LENGTH_SHORT).show();
+        }
     }
 
     static TileSet tileSet(String t, String tk) {
@@ -90,13 +215,6 @@ public final class TiandituMaps {
                 + "&x={x}&y={y}&l={z}&tk=" + tk;
     }
 
-    /** 自定义 Key 非空时优先使用，否则回落到内置默认 Key（纯函数）。 */
-    public static String selectKey(String customKey, String builtinKey) {
-        if (customKey != null && !customKey.trim().isEmpty()) {
-            return customKey.trim();
-        }
-        return builtinKey == null ? "" : builtinKey.trim();
-    }
 
     public static Style.Builder baseStyle(Context context, boolean satellite) {
         ensureInit(context);

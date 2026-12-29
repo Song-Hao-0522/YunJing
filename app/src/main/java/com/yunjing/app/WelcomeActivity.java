@@ -110,8 +110,8 @@ public class WelcomeActivity extends AppCompatActivity {
             GoUtils.DisplayToast(this, getResources().getString(R.string.app_error_agreement));
             return;
         }
-        if (!GoApplication.hasMapKey(this)) {
-            GoUtils.DisplayToast(this, getResources().getString(R.string.app_error_no_map_key));
+        if (!com.yunjing.app.utils.TiandituMaps.hasMapKey(this)) {
+            com.yunjing.app.utils.TiandituMaps.showKeyInputDialog(this, this::startMainActivity);
             return;
         }
         if (!GoUtils.isNetworkAvailable(this)) {

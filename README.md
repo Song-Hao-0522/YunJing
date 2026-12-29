@@ -19,7 +19,7 @@
 
 ## 第一次使用
 
-支持 Android 8.1 及以上（minSdk 27），安装包包含 `arm64-v8a` 和 `x86_64`。正式包名（applicationId）为 `com.yunjing.app`，应用显示名为 **YunJing**，默认使用维护者内置的天地图 Key（普通用户可直接使用），也支持用户在设置中填写自己的天地图 Key。
+支持 Android 8.1 及以上（minSdk 27），安装包包含 `arm64-v8a` 和 `x86_64`。正式包名（applicationId）为 `com.yunjing.app`，应用显示名为 **YunJing**，应用**不内置公共地图 Key**：首次使用地图功能时会弹出填写引导，填入你自己免费申请的天地图 Key 即可（「经纬度单程·无需地图」模式无需 Key）。
 
 1. 安装 Release APK 并开启系统定位。进入手机 **设置 → 开发者选项 → 选择模拟位置信息应用**，选择 **YunJing**。App 已声明 `android.permission.ACCESS_MOCK_LOCATION`，若刚装完列表未刷新，重进设置或重启手机。
 2. 打开 YunJing，阅读并同意用户协议和隐私政策。进入地图时允许定位权限；使用悬浮摇杆时允许「显示在其他应用上层」。
@@ -58,12 +58,12 @@
 1. 在根目录 `local.properties` 配置 `sdk.dir=<你的 Android SDK 路径>`。
 2. Release 签名与可选的内置天地图 Key 通过本地未提交文件注入（已被 `.gitignore` 忽略）：
    - `keystore.properties`（模板见 `keystore.properties.example`）
-   - `secrets.properties` 中可填 `TIANDITU_KEY`（留空也能编译，由用户在 App 设置中填写自己的 Key；详见 [TIANDITU-MAP.md](TIANDITU-MAP.md)）
+   - 无需 `secrets.properties`（应用不内置任何 Key，由用户在 App 内填写自己的 Key，详见 [TIANDITU-MAP.md](TIANDITU-MAP.md)）
 
 ```sh
 # Debug
 ./gradlew.bat :app:assembleDebug
-# Release（需配置签名；内置天地图 Key 可选）
+# Release（需配置签名）
 ./gradlew.bat :app:assembleRelease
 # 运行本地单元测试（RunPath 插值与坐标序列）
 ./gradlew.bat :app:testReleaseUnitTest
@@ -78,7 +78,7 @@ node checks/editor6.cjs
 - 安装 Release APK，验证天地图瓦片加载（卫星图与矢量图切换）、真实定位蓝点、点击/长按选点、路线编辑与保存、模拟移动、暂停/调速和悬浮控制条。
 - 在系统「开发者选项 → 选择模拟位置信息应用」中确认能列出并选中 **YunJing**。
 - 在设置中点击「清除本地数据」，验证回到欢迎页并重新走同意流程、模拟服务停止。
-- 同签名递增 `versionCode` 后覆盖升级，验证地图 Key 生效、路线和历史记录保留。
+- 同签名递增 `versionCode` 后覆盖升级，验证用户填写的 Key 生效、路线和历史记录保留。
 
 ## 开源许可、版权与来源
 

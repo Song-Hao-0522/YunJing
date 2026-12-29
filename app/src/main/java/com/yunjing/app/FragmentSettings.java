@@ -79,17 +79,17 @@ public class FragmentSettings extends PreferenceFragmentCompat {
             pfTiandituKey.setSummaryProvider(pref -> {
                 String v = ((EditTextPreference) pref).getText();
                 if (v == null || v.trim().isEmpty()) {
-                    return "未自定义，使用内置默认 Key（点击可填写自己的 Key）";
+                    return "未填写（地图功能需填写你自己的 Key 后使用）";
                 }
                 String t = v.trim();
-                return "已使用自定义 Key：****" + (t.length() > 4 ? t.substring(t.length() - 4) : t);
+                return "已填写你的 Key：****" + (t.length() > 4 ? t.substring(t.length() - 4) : t);
             });
             pfTiandituKey.setOnPreferenceChangeListener((pref, newValue) -> {
                 String v = String.valueOf(newValue).trim();
                 if (v.isEmpty()) {
-                    Toast.makeText(getContext(), "已恢复使用默认 Key，重新进入地图页生效", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "已清空 Key，地图功能将暂停加载直到重新填写", Toast.LENGTH_SHORT).show();
                 } else {
-                    Toast.makeText(getContext(), "天地图 Key 已保存，重新进入地图页生效", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "天地图 Key 已保存，返回地图页自动生效", Toast.LENGTH_SHORT).show();
                 }
                 return true;
             });
@@ -233,7 +233,7 @@ public class FragmentSettings extends PreferenceFragmentCompat {
         String msg = "如果你希望使用自己天地图账号的配额，可在天地图控制台创建「安卓端」应用时按下面内容填写：\n\n"
                 + "包名（复制下面这行）：\n" + pkg + "\n\n"
                 + "当前安装包签名 SHA1（复制下面这行）：\n" + sha1 + "\n\n"
-                + "注意：Release 正式包与 Debug 调试包签名不同，申请到的 Key 要和对应签名的安装包一起使用。将申请到的 Key 填入设置中的「天地图 Key（自定义）」即可；清空自定义 Key 会恢复默认 Key。\n"
+                + "注意：Release 正式包与 Debug 调试包签名不同，申请到的 Key 要和对应签名的安装包一起使用。本应用不内置公共 Key，将申请到的 Key 填入「天地图 Key」或弹出的填写框即可立即使用地图。\n"
                 + "申请入口：https://console.tianditu.gov.cn/api/key";
         final String finalSha1 = sha1;
         new AlertDialog.Builder(ctx)

@@ -94,6 +94,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private LatLng mLastRealLocation = null;
     private boolean mLocationFollowLock = false;
     private boolean mStyleReady = false;
+    private String mLoadedMapKey = "";
+    private boolean mKeyPromptShown = false;
     private boolean mLocationUpdatesActive = false;
     private final LocationListener mLocationListener = new LocationListener() {
         @Override public void onLocationChanged(@NonNull Location location) {
@@ -135,7 +137,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!GoApplication.hasPrivacyConsent(this) || !GoApplication.hasMapKey(this)) {
+        if (!GoApplication.hasPrivacyConsent(this)) {
             finish();
             return;
         }
@@ -223,6 +225,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         }
         mMapView.onResume();
         startRealLocationUpdates();
+        reloadMapKeyIfNeeded();
         acceptHistory(getIntent());
         if(routePage!=null && routePage.visible())routePage.resumePage();
         if(routeGps!=null&&routeFloat==null)showRouteFloat();
@@ -363,6 +366,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private void initMap() {
         mMapView = findViewById(R.id.bdMapView);
         mMapView.onCreate(mMapSavedState);
+        mLoadedMapKey = TiandituMaps.effectiveKey(this);
         TiandituMaps.ensureInit(this);
         mMapView.getMapAsync(mlMap -> {
             if (isDestroyed() || isFinishing()) return;
@@ -557,6 +561,33 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         startRealLocationUpdates();
     }
 
+    /** 检查用户填写的 Key 状态：未填写显示提示卡片；Key 变更后立即重载底图样式（返回地图页自动生效）。 */
+    private void reloadMapKeyIfNeeded() {
+        String nowKey = TiandituMaps.effectiveKey(this);
+        View tip = findViewById(R.id.keyRequiredTip);
+        if (nowKey.isEmpty()) {
+            if (tip != null) tip.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (tip != null) tip.setVisibility(View.GONE);
+        if (mMap == null || nowKey.equals(mLoadedMapKey)) return;
+        mLoadedMapKey = nowKey;
+        RadioGroup grp = findViewById(R.id.RadioGroupMapType);
+        boolean satellite = grp != null && grp.getCheckedRadioButtonId() != R.id.mapNormal;
+        mStyleReady = false;
+        mMap.setStyle(TiandituMaps.baseStyle(this, satellite), style -> {
+            if (isDestroyed() || isFinishing()) return;
+            setupMapOverlayLayers(style);
+            mStyleReady = true;
+            renderSelectedPoint();
+            if (isMockServStart) {
+                updateBlueDotOnMap(new LatLng(mCurrentLat, mCurrentLon));
+            } else if (mLastRealLocation != null) {
+                updateBlueDotOnMap(mLastRealLocation);
+            }
+        });
+    }
+
     //地图上各按键的监听
     private void initMapButton() {
         RadioGroup mGroupMapType = this.findViewById(R.id.RadioGroupMapType);
@@ -570,6 +601,15 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
         ImageButton zoomOutBtn = this.findViewById(R.id.zoom_out);
         zoomOutBtn.setOnClickListener(v -> { if (mMap != null) mMap.animateCamera(CameraUpdateFactory.zoomBy(-1)); });
+
+        findViewById(R.id.keyRequiredTip).setOnClickListener(v ->
+                TiandituMaps.showKeyInputDialog(this, this::reloadMapKeyIfNeeded));
+        reloadMapKeyIfNeeded();
+        if (mLoadedMapKey.isEmpty() && !mKeyPromptShown) {
+            mKeyPromptShown = true;
+            findViewById(R.id.keyRequiredTip).postDelayed(() ->
+                    TiandituMaps.showKeyInputDialog(this, this::reloadMapKeyIfNeeded), 600);
+        }
 
         ImageButton locateBtn = this.findViewById(R.id.locate_lock);
         locateBtn.setOnClickListener(v -> {

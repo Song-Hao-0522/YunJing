@@ -10,8 +10,7 @@ Modifications:
   Copyright (C) 2026 YunJing maintainers and contributors.
   Modified starting 2026-12-29 (branding and internal package namespace
   com.yunjing.app, MapLibre + Tianditu map tiles replacing proprietary Baidu
-  map/location SDKs, optional built-in TIANDITU_KEY with per-user custom key
-  override, release signing config, map interaction and route editor updates,
+  map/location SDKs, bring-your-own Tianditu Key (no embedded public key), release signing config, map interaction and route editor updates,
   live speed control, coordinate-only mode, mock location permission
   declaration, launcher icon and welcome screen redesign, privacy policy and
   user agreement updates).

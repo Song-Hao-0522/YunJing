@@ -2,13 +2,6 @@ plugins {
     id "com.android.application"
 }
 
-def secretProperties = new Properties()
-def secretsFile = rootProject.file("secrets.properties")
-if (secretsFile.exists()) {
-    secretsFile.withInputStream { secretProperties.load(it) }
-}
-def tiandituKey = System.getenv("TIANDITU_KEY") ?: secretProperties.getProperty("TIANDITU_KEY", "")
-def escapedTiandituKey = tiandituKey.replace("\\", "\\\\").replace("\"", "\\\"")
 
 def keystoreProperties = new Properties()
 def keystoreFile = rootProject.file("keystore.properties")
@@ -26,12 +19,11 @@ android {
 
     defaultConfig {
         applicationId "com.yunjing.app"
-        buildConfigField "String", "TIANDITU_KEY", "\"${escapedTiandituKey}\""
         minSdkVersion 27
         //noinspection ExpiredTargetSdkVersion
         targetSdkVersion 32
-        versionCode 3
-        versionName '1.0.2' // https://semver.org/lang/zh-CN/
+        versionCode 4
+        versionName '1.0.3' // https://semver.org/lang/zh-CN/
         resourceConfigurations += ['zh', 'zh-rCN', 'en', 'en-rUS']
         ndk {
             //noinspection ChromeOsAbiSupport

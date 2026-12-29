@@ -11,6 +11,22 @@
         android:clickable="true"
         android:focusable="true" />
 
+    <TextView
+        android:id="@+id/keyRequiredTip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:layout_marginHorizontal="40dp"
+        android:background="@drawable/yj_zoom_group"
+        android:elevation="6dp"
+        android:gravity="center"
+        android:padding="18dp"
+        android:text="尚未填写天地图 Key\n点击此处填写你的 Key 后加载地图"
+        android:textColor="#007D70"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <RadioGroup
         android:id="@+id/RadioGroupMapType"
         android:layout_width="90dp"

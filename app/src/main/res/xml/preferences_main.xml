@@ -8,8 +8,8 @@
 
         <EditTextPreference
             app:key="setting_tianditu_key"
-            app:title="天地图 Key（自定义）"
-            app:dialogTitle="填写自己的天地图 Key"
+            app:title="天地图 Key"
+            app:dialogTitle="填写你的天地图 Key"
             app:iconSpaceReserved="false" />
 
         <Preference

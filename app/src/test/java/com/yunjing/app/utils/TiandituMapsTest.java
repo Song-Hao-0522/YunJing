@@ -19,11 +19,10 @@ public class TiandituMapsTest {
     }
 
     @Test
-    public void selectKeyPrefersCustomOverBuiltin() {
-        assertEquals("custom-key", TiandituMaps.selectKey("  custom-key  ", "builtin-key"));
-        assertEquals("builtin-key", TiandituMaps.selectKey("", "  builtin-key "));
-        assertEquals("builtin-key", TiandituMaps.selectKey(null, "builtin-key"));
-        assertEquals("", TiandituMaps.selectKey("", null));
+    public void buildConfigDoesNotContainEmbeddedKeyField() {
+        for (java.lang.reflect.Field f : com.yunjing.app.BuildConfig.class.getFields()) {
+            assertTrue("BuildConfig must not bundle an embedded map key", !f.getName().equals("TIANDITU_KEY"));
+        }
     }
     @Test
     public void tileSetCapsZoomAt18ToAvoidBlankTiles() {

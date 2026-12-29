@@ -64,7 +64,7 @@ public class AppStartupTest {
 
         EditTextPreference keyPref = f.findPreference(TiandituMaps.PREFS_CUSTOM_KEY);
         assertNotNull(keyPref);
-        assertTrue(keyPref.getSummary().toString().contains("未自定义"));
+        assertTrue(keyPref.getSummary().toString().contains("未填写"));
 
         Preference sec = f.findPreference("tianditu_security_code");
         assertNotNull(sec);
@@ -88,7 +88,7 @@ public class AppStartupTest {
         assertTrue(TiandituMaps.effectiveKey(sa).equals("my-test-tk-9999"));
         androidx.preference.PreferenceManager.getDefaultSharedPreferences(sa)
                 .edit().remove(TiandituMaps.PREFS_CUSTOM_KEY).commit();
-        assertTrue(TiandituMaps.effectiveKey(sa).equals(BuildConfig.TIANDITU_KEY));
+        assertEquals("", TiandituMaps.effectiveKey(sa));
 
         // GPL 许可弹窗与全文读取
         Preference lic = f.findPreference("license");
@@ -143,6 +143,52 @@ public class AppStartupTest {
             for (int i = 0; i < g.getChildCount(); i++) {
                 Button b = findButton(g.getChildAt(i), label);
                 if (b != null) return b;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    public void keyInputDialogRejectsEmptyAndSavesUserKey() throws Exception {
+        android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx)
+                .edit().remove(TiandituMaps.PREFS_CUSTOM_KEY).commit();
+        final boolean[] savedCalled = {false};
+        ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class)
+                .create().start().resume();
+        android.app.Activity a = c.get();
+        // Ensure theme for AppCompat AlertDialog works
+        try {
+            TiandituMaps.showKeyInputDialog(a, () -> savedCalled[0] = true);
+            android.app.Dialog dlg = ShadowAlertDialog.getLatestDialog();
+            assertTrue(dlg.isShowing());
+            Button pos = findButton(dlg.getWindow().getDecorView(), "保存并使用");
+            assertNotNull(pos);
+            pos.performClick();
+            org.robolectric.shadows.ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
+            assertTrue(dlg.isShowing()); // empty key must not dismiss
+            assertEquals("", TiandituMaps.effectiveKey(a));
+
+            android.widget.EditText edit = findEditText(dlg.getWindow().getDecorView());
+            assertNotNull(edit);
+            edit.setText("  my-own-key-12345  ");
+            pos.performClick();
+            org.robolectric.shadows.ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
+            assertEquals("my-own-key-12345", TiandituMaps.effectiveKey(a));
+            assertTrue(savedCalled[0]);
+            assertFalse(dlg.isShowing());
+        } finally {
+            c.destroy();
+        }
+    }
+
+    private static android.widget.EditText findEditText(android.view.View v) {
+        if (v instanceof android.widget.EditText) return (android.widget.EditText) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.EditText e = findEditText(g.getChildAt(i));
+                if (e != null) return e;
             }
         }
         return null;
