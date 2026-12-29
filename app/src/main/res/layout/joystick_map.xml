@@ -32,11 +32,11 @@
         android:layout_width="match_parent"
         android:layout_height="450dp">
 
-        <org.maplibre.android.MapView
+        <org.maplibre.android.maps.MapView
             android:id="@+id/map_joystick"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
-        </org.maplibre.android.MapView>
+        </org.maplibre.android.maps.MapView>
 
         <ImageButton
             android:id="@+id/btnBack"
