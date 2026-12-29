@@ -15,7 +15,7 @@
         <Preference
             app:key="tianditu_security_code"
             app:title="本机安全码（包名与签名 SHA1）"
-            app:summary="申请自己的天地图 Key 时对照填写，点击查看与复制"
+            app:summary="分别复制包名、签名 SHA1 或官方申请网址"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 

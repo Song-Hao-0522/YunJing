@@ -230,18 +230,19 @@ public class FragmentSettings extends PreferenceFragmentCompat {
             sha1 = "读取失败";
         }
 
-        String msg = "如果你希望使用自己天地图账号的配额，可在天地图控制台创建「安卓端」应用时按下面内容填写：\n\n"
-                + "包名（复制下面这行）：\n" + pkg + "\n\n"
-                + "当前安装包签名 SHA1（复制下面这行）：\n" + sha1 + "\n\n"
-                + "注意：Release 正式包与 Debug 调试包签名不同，申请到的 Key 要和对应签名的安装包一起使用。本应用不内置公共 Key，将申请到的 Key 填入「天地图 Key」或弹出的填写框即可立即使用地图。\n"
-                + "申请入口：https://console.tianditu.gov.cn/api/key";
+        String url = TiandituMaps.TIANDITU_CONSOLE_URL;
+        String msg = "本应用不内置公共地图 Key，可在这里查看你自己申请 Key 时需要填写的信息（官方申请入口：" + url + "）：\n\n"
+                + "应用类型选「安卓端」。包名和签名 SHA1 是分开填写的，可点击下方对应按钮分别复制：\n\n"
+                + "包名：\n" + pkg + "\n\n"
+                + "发布版签名 SHA1：\n" + sha1 + "\n\n"
+                + "注意：Release 正式包与 Debug 调试包签名不同，申请到的 Key 要和对应签名的安装包一起使用。";
         final String finalSha1 = sha1;
         new AlertDialog.Builder(ctx)
-                .setTitle("本机安全码（包名与签名 SHA1）")
+                .setTitle("天地图申请参数（包名与签名 SHA1）")
                 .setMessage(msg)
                 .setPositiveButton("复制包名", (d, w) -> copyToClipboard(ctx, pkg))
                 .setNegativeButton("复制 SHA1", (d, w) -> copyToClipboard(ctx, finalSha1))
-                .setNeutralButton("关闭", null)
+                .setNeutralButton("复制网址", (d, w) -> copyToClipboard(ctx, url))
                 .show();
     }
 

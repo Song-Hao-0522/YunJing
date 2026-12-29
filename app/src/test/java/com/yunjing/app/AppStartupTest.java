@@ -79,6 +79,8 @@ public class AppStartupTest {
         assertNotNull(copyPkgBtn);
         copyPkgBtn.performClick();
         org.robolectric.shadows.ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) sa.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        assertEquals("com.yunjing.app", cm.getPrimaryClip().getItemAt(0).getText().toString());
         assertFalse(secDialog.isShowing());
 
         // 自定义 Key 保存后生效，清空后回落
@@ -192,6 +194,31 @@ public class AppStartupTest {
             }
         }
         return null;
+    }
+
+    @Test
+    public void keyDialogOffersSeparatePackageSha1AndUrlCopy() throws Exception {
+        ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup();
+        android.app.Activity a = c.get();
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        try {
+            TiandituMaps.showKeyInputDialog(a, null);
+            android.app.Dialog dlg = ShadowAlertDialog.getLatestDialog();
+            android.view.View root = dlg.getWindow().getDecorView();
+
+            findButton(root, "复制包名").performClick();
+            assertEquals("com.yunjing.app", cm.getPrimaryClip().getItemAt(0).getText().toString());
+
+            findButton(root, "复制SHA1").performClick();
+            String sha = cm.getPrimaryClip().getItemAt(0).getText().toString();
+            assertTrue("SHA1 alone expected, got: " + sha, sha.matches("([0-9A-F]{2}:){19}[0-9A-F]{2}") || sha.equals("未知"));
+
+            findButton(root, "复制网址").performClick();
+            assertEquals("https://cloudcenter.tianditu.gov.cn", cm.getPrimaryClip().getItemAt(0).getText().toString());
+            dlg.dismiss();
+        } finally {
+            c.pause().stop().destroy();
+        }
     }
 
     @Test

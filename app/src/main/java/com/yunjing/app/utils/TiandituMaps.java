@@ -43,6 +43,7 @@ import java.util.List;
  */
 public final class TiandituMaps {
     public static final String PREFS_CUSTOM_KEY = "setting_tianditu_key";
+    public static final String TIANDITU_CONSOLE_URL = "https://cloudcenter.tianditu.gov.cn";
     /** 天地图在线瓦片最高有效级别为 18（19 级及以上服务器返回 1x1 空白图）。 */
     public static final int MAX_TILE_ZOOM = 18;
     public static final double MIN_MAP_ZOOM = 3.0;
@@ -121,7 +122,7 @@ public final class TiandituMaps {
         TextView guide = new TextView(context);
         guide.setTextSize(14);
         guide.setTextColor(0xFF2B3A35);
-        guide.setText("本地图服务不内置公共密钥，需要填写你自己申请的天地图 Key 才能使用。\n\n免费申请步骤：\n1. 点击下方按钮复制「包名与 SHA1」，或复制控制台网址到浏览器打开；\n2. 在天地图控制台注册并创建「安卓端」应用，填入下方包名与 SHA1；\n3. 把申请到的 Key 粘贴到下方输入框保存即可。\n（「经纬度单程·无需地图」模式不需要 Key）");
+        guide.setText("本地图服务不内置公共密钥，需要填写你自己申请的天地图 Key 才能使用。\n\n免费申请步骤：\n1. 点下方按钮复制「网址」到浏览器打开（或直接点「复制网址」）；\n2. 在天地图控制台创建「安卓端」应用，把下面分开的「包名」和「签名 SHA1」分别粘贴到对应的两个框里；\n3. 申请到 Key 后粘贴到下方输入框保存即可。\n（「经纬度单程·无需地图」模式不需要 Key）");
         box.addView(guide);
 
         TextView codeTv = new TextView(context);
@@ -130,29 +131,44 @@ public final class TiandituMaps {
         codeTv.setBackgroundColor(0xFFF0F6F4);
         codeTv.setPadding(Math.round(10 * d), Math.round(8 * d), Math.round(10 * d), Math.round(8 * d));
         LinearLayout.LayoutParams lpCode = new LinearLayout.LayoutParams(-1, -2);
-        lpCode.setMargins(0, Math.round(12 * d), 0, Math.round(8 * d));
+        lpCode.setMargins(0, Math.round(12 * d), 0, Math.round(10 * d));
         codeTv.setText("包名：" + pkg + "\n签名 SHA1：" + sha1);
         box.addView(codeTv, lpCode);
 
+        // 三个独立复制按钮：包名、签名 SHA1、申请网址分开复制，直接对应表单三个输入框
         LinearLayout btnRow = new LinearLayout(context);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         btnRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        android.widget.Button copyInfoBtn = new android.widget.Button(context);
-        copyInfoBtn.setText("复制包名与SHA1");
-        copyInfoBtn.setTextSize(12.5f);
-        copyInfoBtn.setOnClickListener(v -> copyText(context, "YunJing 天地图申请信息",
-                "应用类型：安卓端\n包名：" + pkg + "\n发布版SHA1：" + sha1));
-        btnRow.addView(copyInfoBtn, new LinearLayout.LayoutParams(0, -2, 1f));
+        android.widget.Button copyPkgBtn = new android.widget.Button(context);
+        copyPkgBtn.setText("复制包名");
+        copyPkgBtn.setTextSize(12f);
+        copyPkgBtn.setOnClickListener(v -> copyText(context, "包名", pkg));
+        btnRow.addView(copyPkgBtn, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        android.widget.Button copyShaBtn = new android.widget.Button(context);
+        copyShaBtn.setText("复制SHA1");
+        copyShaBtn.setTextSize(12f);
+        copyShaBtn.setOnClickListener(v -> copyText(context, "签名SHA1", sha1));
+        LinearLayout.LayoutParams lpSha = new LinearLayout.LayoutParams(0, -2, 1f);
+        lpSha.setMargins(Math.round(6 * d), 0, Math.round(6 * d), 0);
+        btnRow.addView(copyShaBtn, lpSha);
 
         android.widget.Button copyUrlBtn = new android.widget.Button(context);
-        copyUrlBtn.setText("复制申请网址");
-        copyUrlBtn.setTextSize(12.5f);
-        copyUrlBtn.setOnClickListener(v -> copyText(context, "天地图控制台", "https://console.tianditu.gov.cn/api/key"));
-        LinearLayout.LayoutParams lpBtn2 = new LinearLayout.LayoutParams(0, -2, 1f);
-        lpBtn2.setMargins(Math.round(10 * d), 0, 0, 0);
-        btnRow.addView(copyUrlBtn, lpBtn2);
+        copyUrlBtn.setText("复制网址");
+        copyUrlBtn.setTextSize(12f);
+        copyUrlBtn.setOnClickListener(v -> copyText(context, "天地图申请网址", TIANDITU_CONSOLE_URL));
+        btnRow.addView(copyUrlBtn, new LinearLayout.LayoutParams(0, -2, 1f));
         box.addView(btnRow);
+
+        TextView urlTv = new TextView(context);
+        urlTv.setTextSize(11f);
+        urlTv.setTextColor(0xFF51675F);
+        urlTv.setGravity(Gravity.CENTER);
+        urlTv.setText("官方申请入口：" + TIANDITU_CONSOLE_URL);
+        LinearLayout.LayoutParams lpUrl = new LinearLayout.LayoutParams(-1, -2);
+        lpUrl.setMargins(0, Math.round(8 * d), 0, 0);
+        box.addView(urlTv, lpUrl);
 
         EditText input = new EditText(context);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
