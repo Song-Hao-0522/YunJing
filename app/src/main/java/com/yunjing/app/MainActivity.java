@@ -45,7 +45,6 @@ import com.baidu.location.LocationClientOption;
 import com.baidu.mapapi.map.BaiduMap;
 import com.baidu.mapapi.map.BitmapDescriptor;
 import com.baidu.mapapi.map.BitmapDescriptorFactory;
-import com.baidu.mapapi.map.InfoWindow;
 import com.baidu.mapapi.map.MapPoi;
 import com.baidu.mapapi.map.MapStatus;
 import com.baidu.mapapi.map.MapStatusUpdate;
@@ -62,7 +61,6 @@ import com.google.android.material.snackbar.Snackbar;
 import com.yunjing.app.service.ServiceGo;
 
 import com.yunjing.app.database.DataBaseHistoryLocation;
-import com.yunjing.app.utils.ShareUtils;
 import com.yunjing.app.utils.GoUtils;
 import com.yunjing.app.utils.MapUtils;
 
@@ -92,10 +90,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private static BaiduMap mBaiduMap = null;
     private LatLng mMarkLatLngMap = new LatLng(36.547743718042415, 117.07018449827267); // 当前标记的地图点
     private String mMarkName = null;
-    private View mPoiView;
-    private TextView mPoiAddress;
-    private TextView mPoiLongitude;
-    private TextView mPoiLatitude;
     private SensorManager mSensorManager;
     private Sensor mSensorAccelerometer;
     private Sensor mSensorMagnetic;
@@ -125,6 +119,24 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             sMapIndicator = BitmapDescriptorFactory.fromResource(R.drawable.icon_gcoding);
         }
         return sMapIndicator;
+    }
+
+    private static BitmapDescriptor sSelectedDotIcon;
+
+    /** 选点落标：简洁实心小圆点（品牌绿填充 + 白边），不附带气泡卡片。 */
+    public static synchronized BitmapDescriptor getSelectedPointDot() {
+        if (sSelectedDotIcon == null) {
+            int size = 36;
+            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+            android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(android.graphics.Color.WHITE);
+            canvas.drawCircle(size / 2f, size / 2f, 16f, paint);
+            paint.setColor(android.graphics.Color.rgb(0x00, 0x7D, 0x70));
+            canvas.drawCircle(size / 2f, size / 2f, 11f, paint);
+            sSelectedDotIcon = BitmapDescriptorFactory.fromBitmap(bmp);
+        }
+        return sSelectedDotIcon;
     }
 
     /**
@@ -390,7 +402,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 mMarkName = null;
                 mMarkLatLngMap = point;
                 markMap();
-                showPoiInfo(point);
             }
             /**
              * 单击地图中的POI点
@@ -403,7 +414,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 mMarkName = poi.getName();
                 mMarkLatLngMap = poi.getPosition();
                 markMap();
-                showPoiInfo(mMarkLatLngMap);
             }
         });
         mBaiduMap.setOnMapLongClickListener(new BaiduMap.OnMapLongClickListener() {
@@ -418,7 +428,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 mMarkName = null;
                 mMarkLatLngMap = point;
                 markMap();
-                showPoiInfo(point);
             }
         });
         mBaiduMap.setOnMapDoubleClickListener(new BaiduMap.OnMapDoubleClickListener() {
@@ -431,38 +440,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             }
         });
 
-        mPoiView = View.inflate(MainActivity.this, R.layout.location_poi_info, null);
-        mPoiAddress = mPoiView.findViewById(R.id.poi_address);
-        mPoiLongitude = mPoiView.findViewById(R.id.poi_longitude);
-        mPoiLatitude = mPoiView.findViewById(R.id.poi_latitude);
-        ImageButton ibSave = mPoiView.findViewById(R.id.poi_save);
-        ibSave.setOnClickListener(v -> {
-            if (mMarkLatLngMap == null) {
-                return;
-            }
-            recordCurrentLocation(mMarkLatLngMap.longitude, mMarkLatLngMap.latitude);
-            GoUtils.DisplayToast(this, getResources().getString(R.string.app_location_save));
-        });
-        ImageButton ibCopy = mPoiView.findViewById(R.id.poi_copy);
-        ibCopy.setOnClickListener(v -> {
-            if (mMarkLatLngMap == null) {
-                return;
-            }
-            //获取剪贴板管理器：
-            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            // 创建普通字符型ClipData
-            ClipData mClipData = ClipData.newPlainText("Label", mMarkLatLngMap.toString());
-            // 将 ClipData内容放到系统剪贴板里。
-            cm.setPrimaryClip(mClipData);
-
-            GoUtils.DisplayToast(this, getResources().getString(R.string.app_location_copy));
-        });
-        ImageButton ibShare = mPoiView.findViewById(R.id.poi_share);
-        ibShare.setOnClickListener(v -> ShareUtils.shareText(MainActivity.this, "分享位置",
-                mPoiLongitude.getText() + "," + mPoiLatitude.getText()));
-        ImageButton ibFly = mPoiView.findViewById(R.id.poi_fly);
-        ibFly.setOnClickListener(this::doGoLocation);
-
         mSensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);// 获取传感器管理服务
         if (mSensorManager != null) {
             mSensorAccelerometer = mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -474,18 +451,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 mSensorManager.registerListener(this, mSensorMagnetic, SensorManager.SENSOR_DELAY_UI);
             }
         }
-    }
-
-    private void showPoiInfo(LatLng point) {
-        if (mPoiView == null || mBaiduMap == null || point == null) {
-            return;
-        }
-        String title = TextUtils.isEmpty(mMarkName)
-                ? getResources().getString(R.string.map_selected_point) : mMarkName;
-        mPoiLongitude.setText(String.valueOf(point.longitude));
-        mPoiLatitude.setText(String.valueOf(point.latitude));
-        mPoiAddress.setText(title);
-        mBaiduMap.showInfoWindow(new InfoWindow(mPoiView, point, -100));
     }
 
     //开启地图的定位图层
@@ -673,7 +638,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         clearRoute();
         findViewById(R.id.fromPoint).setVisibility(View.VISIBLE);
         if (mMarkLatLngMap != null) {
-            MarkerOptions ooA = new MarkerOptions().position(mMarkLatLngMap).icon(getMapIndicator());
+            MarkerOptions ooA = new MarkerOptions().position(mMarkLatLngMap).icon(getSelectedPointDot()).anchor(0.5f, 0.5f);
             mBaiduMap.hideInfoWindow();
             mBaiduMap.clear();
             mBaiduMap.addOverlay(ooA);
@@ -995,7 +960,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(address)));
         } catch(android.content.ActivityNotFoundException unavailable) {
             new AlertDialog.Builder(this).setMessage(address).setPositiveButton("复制链接",(d,w)->
-                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("云径",address)))
+                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("YunJing",address)))
                 .setNegativeButton("取消",null).show();
         }
     }
