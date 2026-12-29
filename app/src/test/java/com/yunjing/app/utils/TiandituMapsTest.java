@@ -25,4 +25,10 @@ public class TiandituMapsTest {
         assertEquals("builtin-key", TiandituMaps.selectKey(null, "builtin-key"));
         assertEquals("", TiandituMaps.selectKey("", null));
     }
+    @Test
+    public void tileSetCapsZoomAt18ToAvoidBlankTiles() {
+        org.maplibre.android.style.sources.TileSet ts = TiandituMaps.tileSet("vec_w", "k");
+        assertEquals(18f, ts.getMaxZoom(), 0.001f);
+        assertEquals(TiandituMaps.MAX_MAP_ZOOM, ts.getMaxZoom(), 0.001);
+    }
 }

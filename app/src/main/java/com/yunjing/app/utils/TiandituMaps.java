@@ -33,6 +33,10 @@ import java.util.List;
  */
 public final class TiandituMaps {
     public static final String PREFS_CUSTOM_KEY = "setting_tianditu_key";
+    /** 天地图在线瓦片最高有效级别为 18（19 级及以上服务器返回 1x1 空白图）。 */
+    public static final int MAX_TILE_ZOOM = 18;
+    public static final double MIN_MAP_ZOOM = 3.0;
+    public static final double MAX_MAP_ZOOM = 18.0;
 
     private static final String SRC_VEC = "tdt-vec-src";
     private static final String LAYER_VEC = "tdt-vec-layer";
@@ -67,12 +71,16 @@ public final class TiandituMaps {
         return custom != null && !custom.trim().isEmpty();
     }
 
-    private static TileSet tileSet(String t, String tk) {
+    static TileSet tileSet(String t, String tk) {
         String[] urls = new String[4];
         for (int i = 0; i < 4; i++) {
             urls[i] = tileUrl(t, tk, i);
         }
-        return new TileSet("tianditu-" + t, urls);
+        TileSet ts = new TileSet("tianditu-" + t, urls);
+        // 限制瓦片请求级别不超过 18，超出部分由引擎对 18 级瓦片平滑放大，避免请求到 1x1 空白瓦片导致白屏
+        ts.setMinZoom(3f);
+        ts.setMaxZoom(MAX_TILE_ZOOM);
+        return ts;
     }
 
     /** 生成单个天地图瓦片服务器的 XYZ 请求 URL（纯函数，便于单元测试）。 */

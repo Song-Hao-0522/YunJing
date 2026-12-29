@@ -118,8 +118,8 @@ final class RoutePage extends FrameLayout {
         tiles.getMapAsync(mlMap -> {
             if (disposed) return;
             map = mlMap;
-            mlMap.setMinZoomPreference(3.0);
-            mlMap.setMaxZoomPreference(18.0);
+            mlMap.setMinZoomPreference(TiandituMaps.MIN_MAP_ZOOM);
+            mlMap.setMaxZoomPreference(TiandituMaps.MAX_MAP_ZOOM);
             LatLng start = origin == null ? new LatLng(39.9, 116.39) : origin;
             mlMap.setCameraPosition(new CameraPosition.Builder().target(start).zoom(zoom > 0 ? zoom : 14).build());
             mlMap.getUiSettings().setAllGesturesEnabled(true);

@@ -367,8 +367,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         mMapView.getMapAsync(mlMap -> {
             if (isDestroyed() || isFinishing()) return;
             mMap = mlMap;
-            mlMap.setMinZoomPreference(3.0);
-            mlMap.setMaxZoomPreference(18.0);
+            mlMap.setMinZoomPreference(TiandituMaps.MIN_MAP_ZOOM);
+            mlMap.setMaxZoomPreference(TiandituMaps.MAX_MAP_ZOOM);
             mlMap.setCameraPosition(new CameraPosition.Builder().target(mLastRealLocation != null ? mLastRealLocation : new LatLng(39.9042, 116.4074)).zoom(mLastRealLocation != null ? 15.0 : 5.0).build());
             mlMap.addOnCameraMoveStartedListener(reason -> { if (reason == org.maplibre.android.maps.MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) setLocationFollowLock(false); });
             mlMap.getUiSettings().setLogoEnabled(false);

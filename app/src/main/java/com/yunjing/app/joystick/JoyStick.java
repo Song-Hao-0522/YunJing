@@ -482,8 +482,8 @@ public class JoyStick extends View {
         mMapView.onCreate(null);
         mMapView.getMapAsync(mlMap -> {
             mMap = mlMap;
-            mlMap.setMinZoomPreference(3.0);
-            mlMap.setMaxZoomPreference(18.0);
+            mlMap.setMinZoomPreference(TiandituMaps.MIN_MAP_ZOOM);
+            mlMap.setMaxZoomPreference(TiandituMaps.MAX_MAP_ZOOM);
             mlMap.getUiSettings().setLogoEnabled(false);
             mlMap.getUiSettings().setAttributionEnabled(false);
             mlMap.getUiSettings().setCompassEnabled(false);
