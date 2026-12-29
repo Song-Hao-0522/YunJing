@@ -75,6 +75,7 @@ final class RoutePage extends FrameLayout {
     private MapView tiles;
     private MapLibreMap map;
     private boolean disposed;
+    private boolean mapStarted;
     private SharedPreferences store;
     private LatLng dragCenter;
     private double lonPerPx, latPerPx;
@@ -159,6 +160,10 @@ final class RoutePage extends FrameLayout {
     }
 
     void resumePage() {
+        if (!mapStarted) {
+            tiles.onStart();
+            mapStarted = true;
+        }
         tiles.onResume();
         panel.onResume();
         redraw();
@@ -204,6 +209,11 @@ final class RoutePage extends FrameLayout {
             panel = null;
         }
         if (tiles != null) {
+            if (mapStarted) {
+                tiles.onPause();
+                tiles.onStop();
+                mapStarted = false;
+            }
             tiles.onDestroy();
         }
         icons.clear();

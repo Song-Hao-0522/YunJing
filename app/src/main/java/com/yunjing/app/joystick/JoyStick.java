@@ -423,6 +423,7 @@ public class JoyStick extends View {
 
     @SuppressLint({"InflateParams", "ClickableViewAccessibility"})
     private void initJoyStickMapView() {
+        TiandituMaps.ensureInit(mContext);
         mMapLayout = (FrameLayout)inflater.inflate(R.layout.joystick_map, null);
         mMapLayout.setOnTouchListener(new JoyStickOnTouchListener());
 
