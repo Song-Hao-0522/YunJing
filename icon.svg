@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 152 152">
-  <rect width="152" height="152" rx="32" fill="#002A18"/>
-  <path transform="translate(2 10)" fill="#E3FC70" d="M39,61 L108,31 L108,45 L39,75 Z M19,92 L116,50 L116,64 L19,106 Z M129,34 A8,8 0,1 1,113,34 A8,8 0,1 1,129,34 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#002A18"/>
+  <g transform="translate(256 222) scale(1.55) translate(-76 -76)" fill="#E3FC70">
+    <path d="M41,71 L110,41 L110,55 L41,85 Z M21,102 L118,60 L118,74 L21,116 Z M131,44 A8,8 0,1 1,115,44 A8,8 0,1 1,131,44 Z"/>
+  </g>
+  <text x="256" y="328" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" letter-spacing="2" fill="#FCFFF6">YUNJING</text>
 </svg>

@@ -87,6 +87,16 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:title="@string/setting_group_data"
+        app:iconSpaceReserved="false">
+        <Preference
+            app:key="clear_local_data"
+            app:title="@string/setting_clear_data"
+            app:summary="@string/setting_clear_data_summary"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:title="@string/setting_group_about"
         app:iconSpaceReserved="false">
 
@@ -95,11 +105,14 @@
             app:title="@string/setting_version"
             app:iconSpaceReserved="false"/>
 
-        <Preference app:title="云径项目" app:summary="Song-Hao-0522 / YunJing" app:iconSpaceReserved="false">
+        <Preference app:title="YunJing 项目" app:summary="Song-Hao-0522 / YunJing" app:iconSpaceReserved="false">
             <intent android:action="android.intent.action.VIEW" android:data="@string/project_url" />
         </Preference>
         <Preference app:key="setting_author" app:title="@string/setting_author" app:summary="@string/upstream_summary" app:iconSpaceReserved="false">
             <intent android:action="android.intent.action.VIEW" android:data="https://github.com/ZCShou/GoGoGo" />
+        </Preference>
+        <Preference app:title="获取对应源码" app:summary="@string/project_url" app:iconSpaceReserved="false">
+            <intent android:action="android.intent.action.VIEW" android:data="@string/project_url" />
         </Preference>
         <Preference app:title="开源许可与版权" app:summary="@string/project_license" app:key="license" app:iconSpaceReserved="false" />
     </PreferenceCategory>

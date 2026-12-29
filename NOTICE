@@ -1,0 +1,34 @@
+YunJing — Copyright and License Notices
+=======================================
+
+Original work: GoGoGo (影梭)
+  Copyright (C) ZCShou and GoGoGo contributors
+  Upstream source: https://github.com/ZCShou/GoGoGo
+  Upstream base commit: 2b2d6b1caf23a9532431c0734b0980c58035fb90
+
+Modifications:
+  Copyright (C) 2026 YunJing maintainers and contributors.
+  Modified starting 2026-12-29 (branding and internal package namespace
+  com.yunjing.app, embedded Baidu AK via local secrets.properties, release
+  signing config, map interaction and route editor updates, live speed control,
+  coordinate-only mode, mock location permission declaration, launcher icon
+  and welcome screen redesign, privacy policy and user agreement updates).
+
+License:
+  This program is free software: you can redistribute it and/or modify it
+  under the terms of the GNU General Public License as published by the Free
+  Software Foundation, version 3 of the License (see LICENSE and
+  app/src/main/assets/LICENSE.txt). This program is distributed WITHOUT ANY
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+  FOR A PARTICULAR PURPOSE.
+
+Corresponding Source:
+  https://github.com/Song-Hao-0522/YunJing
+
+Third-party components:
+  1. Kotlin Standard Library (JetBrains) — Apache License 2.0
+  2. XLog (Elvis Hew) — Apache License 2.0
+  3. AndroidX libraries and Material Components (Google) — Apache License 2.0
+     (Apache License 2.0 text bundled at app/src/main/assets/LICENSE-APACHE-2.0.txt)
+  4. Baidu Map SDK / Baidu Location SDK (北京百度网讯科技有限公司) — proprietary
+     commercial SDK, governed by Baidu Map Open Platform terms of service.

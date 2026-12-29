@@ -1,58 +1,57 @@
-# 云径 · 百度地图 API Key 申请与配置
+# YunJing · 百度地图 SDK 与 AK 说明
 
-[返回云径使用说明](README.md) · [打开百度控制台](https://lbsyun.baidu.com/apiconsole/key)
+[返回使用说明](README.md)
 
-地图选点、地点搜索和地图路线编辑需要百度 Android SDK 密钥（AK）。如果只有一组现成的经纬度，可以直接从首页进入 **经纬度单程 · 无需地图**，跳过本指南。
+YunJing的地图展示和真实定位使用百度 Android 地图 SDK 与定位 SDK，**应用已内置维护者的百度 AK**，普通用户无需申请或填写 AK。地点搜索、逆地理编码和检索 SDK 已从项目中移除。
 
-## 1. 从手机复制安全码
+## 当前百度配置
 
-打开应用，在欢迎页点 **百度地图密钥 → 复制安全码**。这串内容由签名证书的 SHA-1 和包名组成，用来向百度登记应用。保存到手机输入框的则是下一步生成的 **AK**。
-
-![在云径中复制安全码和填写 AK](YunJing-AK.png)
-
-以下指纹仅适用于维护者本机签出的 1.12.3-local.11 调试包。自行编译请先看文末「自行构建时」，不要直接复制示例指纹。已使用同包名、同签名旧版的用户可沿用已有 AK。
-
-| 百度控制台字段 | 填写内容 |
+| 项目 | 值 |
 | --- | --- |
-| 应用名称 | 云径 |
 | 应用类型 | Android 应用（Android SDK） |
-| 程序包名 | `com.zcshou.gogogo.localrun` |
-| 开发版 SHA1 | `82:E6:68:0E:A3:5B:D1:63:F7:87:27:B5:50:F6:56:30:BA:2B:03:D2` |
+| 程序包名（applicationId） | `com.yunjing.app` |
+| 发布版 SHA1 | `56:2F:0B:EE:FE:1B:59:09:75:F2:47:94:D6:74:DE:B1:EF:C6:FF:A2` |
+| 启用的服务 | Android 地图 SDK、Android 定位 SDK |
+| 不需要的服务 | 地图 SDK 地址输入提示、地图 SDK 逆地理编码、地点检索等 |
 
-如果页面只有一个「安全码」输入框，就粘贴下面整行。若分开填写 SHA1 和包名，请按表格拆开填写，不要带分隔符。
+在[百度地图开放平台控制台](https://lbsyun.baidu.com/apiconsole/key) → **应用管理 → 我的应用** 中编辑对应的 Android SDK 应用：
+
+- **程序包名** 填 `com.yunjing.app`
+- **发布版 SHA1** 填上表指纹
+- 如果控制台只有一个安全码输入框，粘贴整行：
 
 ```text
-82:E6:68:0E:A3:5B:D1:63:F7:87:27:B5:50:F6:56:30:BA:2B:03:D2;com.zcshou.gogogo.localrun
+56:2F:0B:EE:FE:1B:59:09:75:F2:47:94:D6:74:DE:B1:EF:C6:FF:A2;com.yunjing.app
 ```
 
-## 2. 在百度控制台申请 AK
+以后安装调试版时，可以在同一 AK 的“开发版 SHA1”里填调试证书 SHA1，包名保持 `com.yunjing.app`。
 
-1. 登录 [百度地图开放平台控制台](https://lbsyun.baidu.com/apiconsole/key)。首次使用时，按页面提示完成开发者注册和认证。
-2. 进入 **应用管理 → 我的应用 → 创建应用**，填一个便于自己识别的应用名称，类型选择 **Android 应用**。
-3. 启用服务时请保留 Android 地图 SDK、Android 定位 SDK、地图 SDK 地址输入提示和地图 SDK 逆地理编码。无需单独开通 Web 逆地理编码。手绘路线按节点直线连接，无需为此开通步行、骑行或驾车路线规划。
-4. 按上表填写安全码信息。当前 APK 是调试签名版本。如果控制台要求必填发布版 SHA1，且你只使用这一份安装包，可在两个签名栏填写同一个实际签名指纹。日后另行签名时，应按各包的实际证书更新。
-5. 提交后，在「我的应用」中找到刚创建的应用，复制 **访问应用（AK）**。不要复制应用 ID、SK 或整段安全码。
+## 维护者更换 AK
 
-页面字段可能随控制台更新。可对照百度官方的[注册和获取密钥图文教程](https://lbsyun.baidu.com/docs/guide/android-guide/create-project/ak)。
+真实 AK 不写进源码，也不提交到 Git：
 
-## 3. 在应用里粘贴
+1. 在项目根目录本地创建 `secrets.properties`（`.gitignore` 已忽略该文件），填写：
 
-回到欢迎页，点 **百度地图密钥**，把 AK 粘贴到「输入百度 Android AK」中，点 **保存**。首次配置后点 **进入应用**。如果替换了旧 AK，请完全关闭应用后重新打开。
+```properties
+MAPS_API_KEY=你的百度AndroidSDK_AK
+```
 
-打开地图，搜索一个附近的地名，选中结果并查看地图是否移到对应地点。地图显示和搜索都正常即可开始选点。
+2. 根目录的 `secrets.properties.example` 只是占位说明，不要把自己的真实 AK 填进去提交。
+3. 构建时 `app/build.gradle` 会把 AK 写入 `BuildConfig.MAPS_API_KEY`，应用在用户完整同意隐私政策后才初始化百度 SDK。
+4. AK 会被打包进 APK，无法做到绝对不可见；请使用专门账号申请、只开通地图和定位服务的 AK。一旦泄露，立即到百度控制台删除或更换 AK。
 
-## 常见问题
+## 正式签名
 
-| 现象 | 检查方法 |
-| --- | --- |
-| 提示密钥格式不正确 | 只粘贴控制台生成的 AK，不带引号、换行或安全码。 |
-| 鉴权失败 | 检查应用类型、包名、签名和所用 APK 是否一致，特别注意重签名后的指纹。 |
-| 地图能显示，搜索无结果 | 在「我的应用」中打开对应 AK 的设置，检查地址输入提示服务和可用配额。 |
-| MuMu 普通图有网格空白 | 先在实体设备上对照，并检查网络和鉴权。模拟器曾出现普通图缺图，单凭空白无法确定密钥错误。 |
-| 地图正常但无法开始模拟 | 到 Android 开发者选项中选择本应用作为模拟位置信息应用，并检查定位和悬浮窗权限。 |
+正式签名由项目根目录**本机未提交**的 `keystore.properties` 提供（`.gitignore` 已忽略该文件），模板见 `keystore.properties.example`。密钥库和密码应离线单独备份，不要放进仓库或截图外传。缺少 `keystore.properties` 时 Release 构建不会自动签名。
 
-## 自行构建时
+## 自行构建
 
-在项目根目录执行 `./gradlew :app:signingReport` 查看签名，或用 Android Build Tools 的 `apksigner verify --print-certs 文件名.apk` 核对最终证书。使用 `app/build.gradle` 中的 `applicationId` 和实际签名登记。源码中的 `WelcomeActivity.MCODE` 使用固定签名指纹，更换证书后请同步更新，避免应用复制出旧指纹。
+在仓库根目录执行：
 
-AK 保存在本机应用设置中，百度 SDK 会用它向百度服务鉴权。请勿将个人 AK、签名私钥或带密钥的截图提交到公开仓库。泄露后请到控制台更换密钥。
+```sh
+# Windows
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:assembleRelease
+```
+
+Release APK 输出在 `app/build/outputs/apk/release/`。安装包使用的包名、签名指纹应与百度控制台登记的一致，否则百度地图会鉴权失败或空白。

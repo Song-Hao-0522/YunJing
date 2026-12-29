@@ -2,21 +2,36 @@ plugins {
     id "com.android.application"
 }
 
+def secretProperties = new Properties()
+def secretsFile = rootProject.file("secrets.properties")
+if (secretsFile.exists()) {
+    secretsFile.withInputStream { secretProperties.load(it) }
+}
+def mapsApiKey = System.getenv("MAPS_API_KEY") ?: secretProperties.getProperty("MAPS_API_KEY", "")
+def escapedMapsApiKey = mapsApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
+
+def keystoreProperties = new Properties()
+def keystoreFile = rootProject.file("keystore.properties")
+def hasReleaseSigning = false
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { keystoreProperties.load(it) }
+    def configuredStore = keystoreProperties.getProperty("storeFile", "")
+    hasReleaseSigning = !configuredStore.isEmpty() && rootProject.file(configuredStore).exists()
+}
+
 android {
     compileSdk = 32
     buildToolsVersion = '36.0.0'
-    namespace = 'com.zcshou.gogogo'
+    namespace = 'com.yunjing.app'
 
     defaultConfig {
-        applicationId "com.zcshou.gogogo.localrun"
-        buildConfigField "String", "MAPS_API_KEY", '""'
-        buildConfigField "String", "MAPS_SAFE_CODE", '""'
+        applicationId "com.yunjing.app"
+        buildConfigField "String", "MAPS_API_KEY", "\"${escapedMapsApiKey}\""
         minSdkVersion 27
         //noinspection ExpiredTargetSdkVersion
         targetSdkVersion 32
-        versionCode 1133
-        versionName '1.12.3-local.11' // https://semver.org/lang/zh-CN/
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        versionCode 1
+        versionName '1.0.0' // https://semver.org/lang/zh-CN/
         resourceConfigurations += ['zh', 'zh-rCN', 'en', 'en-rUS']
         ndk {
             //noinspection ChromeOsAbiSupport
@@ -24,8 +39,22 @@ android {
         }
     }
 
+    if (hasReleaseSigning) {
+        signingConfigs {
+            release {
+                storeFile rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword keystoreProperties.getProperty("storePassword", "")
+                keyAlias keystoreProperties.getProperty("keyAlias", "")
+                keyPassword keystoreProperties.getProperty("keyPassword", "")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             // Enables code shrinking, obfuscation, and optimization for only
             // your project's release build type.
             minifyEnabled = true
@@ -82,9 +111,9 @@ android {
             if (outputFile != null && outputFile.name.endsWith('.apk')) {
                 def fileName
                 if (variant.buildType.name == 'release') {
-                    fileName = "Go_${defaultConfig.versionName}_arm64-v8a_release.apk"
+                    fileName = "YunJing_${defaultConfig.versionName}_arm64-v8a_release.apk"
                 } else {
-                    fileName = "Go_${defaultConfig.versionName}_universal_debug.apk"
+                    fileName = "YunJing_${defaultConfig.versionName}_universal_debug.apk"
                 }
                 outputFileName=fileName
             }
@@ -92,10 +121,23 @@ android {
     }
 }
 
+gradle.taskGraph.whenReady { graph ->
+    boolean hasReleaseTask = graph.allTasks.any {
+        it.project == project && it.name.toLowerCase().contains("release")
+    }
+    if (hasReleaseTask) {
+        if (mapsApiKey.trim().isEmpty()) {
+            throw new GradleException("MAPS_API_KEY 为空：请在项目根目录 secrets.properties 中填写百度 Android SDK AK 后再构建 Release")
+        }
+        if (!hasReleaseSigning) {
+            throw new GradleException("未找到可用的 Release 签名：请在项目根目录 keystore.properties 配置正式密钥库")
+        }
+    }
+}
+
 dependencies {
     implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10'
     implementation 'com.baidu.lbsyun:BaiduMapSDK_Map:8.2.0.2'
-    implementation 'com.baidu.lbsyun:BaiduMapSDK_Search:8.2.0.2'
     implementation 'com.baidu.lbsyun:BaiduMapSDK_Location:9.6.9'
     // AppCompat 1.5.1 开始显式依赖于 Lifecycle 2.5.1 和 SavedState 1.2.0
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.5.1'
@@ -105,13 +147,7 @@ dependencies {
     implementation 'com.google.android.material:material:1.7.0'
     implementation 'com.elvishew:xlog:1.11.1'
 
-    
     testImplementation 'junit:junit:4.13.2'
-    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
-    androidTestImplementation 'androidx.test:runner:1.7.0'
-    androidTestImplementation('androidx.test.espresso:espresso-core:3.7.0', {
-        exclude group: 'com.android.support', module: 'support-annotations'
-    })
 }
 
 

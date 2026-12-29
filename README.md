@@ -1,31 +1,33 @@
-<img src="icon.svg" width="88" alt="云径图标">
+<img src="icon.svg" width="96" alt="YunJing icon">
 
-# 云径 · YunJing
+# YunJing
 
-[协作交接与待验证清单](HANDOFF.md)
+基于 [GoGoGo（影梭）](https://github.com/ZCShou/GoGoGo) 二次开发的 Android 位置模拟与路线测试工具，遵循 GNU GPL v3.0。
 
-云径是一款 Android 位置模拟与路线编辑工具。
+[版本发布](https://github.com/Song-Hao-0522/YunJing/releases) · [问题反馈](https://github.com/Song-Hao-0522/YunJing/issues) · [百度地图服务说明](BAIDU-AK.md)
 
-在地图上选一个位置，用悬浮摇杆控制移动方向；也可以按顺序点出一条路线，让设备沿路线移动。适合在自己的 Android 测试设备上验证地图定位、轨迹绘制和速度变化。
+![YunJing 欢迎页](YunJing-Welcome.png)
 
-例如，要检查一个跑步记录页面能否正确画出转弯，可以在地图上依次点四个路口，保存后以跑步速度启动。切到待测应用，用悬浮条暂停或继续，观察它记录的路线和用时。
+在地图上选一个位置用悬浮摇杆移动，或按顺序点出一条路线让设备沿路线移动；也可以不加载地图，直接输入经纬度跑一段单程。适用于在自有或已获授权的测试设备上验证地图定位、轨迹绘制和速度变化。
 
-![云径欢迎页](YunJing-Welcome.png)
+## 功能特点
 
-[版本发布](https://github.com/Song-Hao-0522/YunJing/releases) · [问题反馈](https://github.com/Song-Hao-0522/YunJing/issues) · **[申请并填写百度地图 AK](BAIDU-AK.md)** · [编辑路线](#编辑路线) · [从源码构建](#从源码构建) · [项目来源](#项目来源)
+- **模拟位置移动**：前台服务注入 GPS 与 Network 测试位置，支持悬浮摇杆、路线自动行走、暂停与实时调速。
+- **路线编辑与管理**：本地 WebView 交互编辑节点、后插点、撤销、重命名、复制、保存与历史管理。
+- **坐标单程模式**：无需加载地图，直接输入 WGS84 经纬度序列按指定速度运行。
+- **隐私与本地数据控制**：完整同意《用户协议》和《隐私政策》后才初始化百度地图与定位 SDK；支持撤回同意与一键清除本地数据。
 
 ## 第一次使用
 
-支持 Android 8.1 及以上，当前安装包包含 ARM64 和 x86_64。应用内无需注册账号。地图功能需要联网，并手动填写自己的百度 Android AK。
+支持 Android 8.1 及以上（minSdk 27），安装包包含 `arm64-v8a` 和 `x86_64`。正式包名（applicationId）为 `com.yunjing.app`，应用显示名为 **YunJing**，内置维护者的百度 AK，普通用户无需自行申请密钥。
 
-1. 安装 APK，打开系统定位。在 Android 的 **开发者选项 → 选择模拟位置信息应用** 中选择 **云径**。不同手机的选项名称可能略有不同。
-2. 打开应用，阅读并同意相关条款，按提示允许定位。使用悬浮控件时，还要允许「显示在其他应用上层」。
-3. 在欢迎页点 **百度地图密钥 → 复制安全码**。前往[百度地图开放平台控制台](https://lbsyun.baidu.com/apiconsole/key)创建 Android 应用，复制生成的 AK，回到手机粘贴并保存。[密钥说明书](BAIDU-AK.md)列出了包名、签名指纹和应用内截图。
-4. 点 **进入应用**，选择底部的「位置」或「路线」。测试结束后停止模拟，并按需恢复系统原有的模拟位置设置。
+1. 安装 Release APK 并开启系统定位。进入手机 **设置 → 开发者选项 → 选择模拟位置信息应用**，选择 **YunJing**。App 已声明 `android.permission.ACCESS_MOCK_LOCATION`，若刚装完列表未刷新，重进设置或重启手机。
+2. 打开 YunJing，阅读并同意用户协议和隐私政策。进入地图时允许定位权限；使用悬浮摇杆时允许「显示在其他应用上层」。
+3. 点击 **进入应用**，在底部切换「位置」或「路线」。测试结束后停止模拟。
 
 ### 只想先试跑一段
 
-欢迎页选择 **经纬度单程 · 无需地图**，无需申请 AK。输入 WGS84 坐标，每行一组，**经度在前，纬度在后**，用英文逗号分隔。
+欢迎页选择 **经纬度单程 · 无需地图**。输入 WGS84 坐标，每行一组，**经度在前、纬度在后**，用英文逗号分隔：
 
 ```text
 116.390000,39.900000
@@ -33,59 +35,56 @@
 116.390180,39.900135
 ```
 
-速度填 `3` 米/秒，点「开始单程」。示例先向东再向北，全程约 30 米，约 10 秒到达终点。
+速度填 `3` 米/秒，点击开始即可沿三点直线运动（向东再向北约 30 米）。
 
-## 在地图上移动
+### 路线操作速查
 
-**单点模式**　进入「位置」，搜索地点或点选地图，点左下角按钮启动模拟。推动悬浮摇杆改变方向。模拟期间选一个新位置再点左下角按钮，会跳到该点；没有新选点时再点按钮可停止。
-
-### 编辑路线
-
-在「路线」中点「新建路线」，或在「位置」选点后点「从这里建路线」。至少需要两个节点，最多支持 512 个。节点之间按直线连接，转弯处需要手动加点。
-
-| 操作 | 用法 |
+| 操作 | 说明 |
 | --- | --- |
-| 加节点 | 按行进顺序逐点点击地图，编号就是经过顺序。 |
-| 删除 | 点节点编号并确认。前后节点自动连接，后面的编号依次前移。 |
-| 编辑 | 拖动节点，或先选中节点再点新位置。需要补一个转弯时，选中前一个节点，点「后插点」。 |
-| 撤销 | 回退最近一次节点、名称或速度修改。 |
-| 保存与管理 | 保存后点顶部路线名或「全部路线」按名称搜索。通过「…」编辑、重命名、复制或删除。 |
-
-### 启动和调速
-
-选好路线，在底部调整速度，点 **开始模拟**。蓝点会沿编号顺序移动，到达终点后自动停止。悬浮条锁定表示运行，点锁解锁即暂停，再点继续。暂停时间不计入运动时间。
-
-运行中可切换走路、跑步、骑车，也可以输入自定义速度（0.1–30 米/秒）。运行中调速仅对本次生效。页面显示当前时速、运动时间和里程，结束时汇总距离、用时和平均速度。
+| 加节点 | 在「路线」新建路线后按顺序点击地图，最多 512 个节点。 |
+| 编辑 | 拖动节点，或选中节点后点新位置、「后插点」；支持撤销和节点删除。 |
+| 保存与管理 | 保存后通过路线名 /「全部路线」管理、重命名、复制或删除。 |
+| 调速 | 支持步行、跑步、骑车预设与 0.1–30 米/秒自定义速度；暂停时间不计入运动时间。 |
 
 ## 实现方式
 
-地图展示、地点搜索和定位使用百度 Android SDK。路线编辑器通过本地 WebView 接收操作，百度地图原生图层绘制路线、编号和移动点。路线保存在本机。
-
-启动后，应用把地图上的 BD-09 节点转换为 WGS84 坐标。前台服务根据速度和实际运动时间计算已走距离，找到当前线段，在相邻节点间插值得到位置，再通过 Android 的模拟位置接口更新坐标。系统会标记模拟位置，其他应用可能不采纳这些数据。
+- 地图展示与真实定位蓝点使用百度地图 SDK 与定位 SDK；坐标统一做 BD-09 与 WGS84 转换。地点搜索与逆地理编码已移除，单击/长按地图直接选点。
+- 模拟位置与地图解耦：路线插值（`RunPath`）和前台模拟服务（`ServiceGo`）通过系统 `LocationManager.addTestProvider` / `setTestProviderLocation` 注入位置。
 
 ## 从源码构建
 
-本项目使用 JDK 21、Gradle 8.13、Android Gradle Plugin 8.12.1、Android SDK Platform 32 和 Build Tools 36.0.0。配置好 `JAVA_HOME` 和 `ANDROID_HOME` 后，在仓库根目录执行以下命令。
+环境要求：JDK 21、Gradle 8.13（wrapper 自带下载）、Android Gradle Plugin 8.12.1、Android SDK Platform 32 与 Build Tools 36.0.0。
+
+1. 在根目录 `local.properties` 配置 `sdk.dir=<你的 Android SDK 路径>`。
+2. Release 签名与百度 AK 通过本地未提交文件注入（已被 `.gitignore` 忽略）：
+   - `keystore.properties`（模板见 `keystore.properties.example`）
+   - `secrets.properties` 中填写 `MAPS_API_KEY`（详见 [BAIDU-AK.md](BAIDU-AK.md)）
 
 ```sh
-# Windows
-.\gradlew.bat :app:assembleDebug
-# macOS / Linux
-./gradlew :app:assembleDebug
+# Debug
+./gradlew.bat :app:assembleDebug
+# Release（需配置签名与 AK）
+./gradlew.bat :app:assembleRelease
+# 运行本地单元测试（RunPath 插值与坐标序列）
+./gradlew.bat :app:testReleaseUnitTest
+# 路线编辑器脚本逻辑回归检查（需 Node.js）
+node checks/editor6.cjs
 ```
 
-APK 位于 `app/build/outputs/apk/debug/`。首次构建需要联网下载依赖。自行签名时请按[密钥说明书](BAIDU-AK.md)更新应用内显示的安全码。
+输出路径：`app/build/outputs/apk/debug/` 与 `app/build/outputs/apk/release/`。缺少正式签名或 AK 时 Release 构建会主动报错提示。
 
-## 反馈与版本发布
+## 发布前真机验证清单
 
-在应用侧栏点「项目主页」进入[云径仓库](https://github.com/Song-Hao-0522/YunJing)，点「版本发布」查看 [Releases](https://github.com/Song-Hao-0522/YunJing/releases)。若页面暂无版本，说明仓库还没有发布安装包。
+- 安装 Release APK，验证百度地图鉴权、真实定位蓝点、点击/长按选点、路线编辑与保存、模拟移动、暂停/调速和悬浮控制条。
+- 在系统「开发者选项 → 选择模拟位置信息应用」中确认能列出并选中 **YunJing**。
+- 在设置中点击「清除本地数据」，验证回到欢迎页并重新走同意流程、模拟服务停止。
+- 同签名递增 `versionCode` 后覆盖升级，验证 AK 内置生效、路线和历史记录保留。
 
-遇到问题时，请在[云径 Issues](https://github.com/Song-Hao-0522/YunJing/issues)中说明应用版本、设备型号、Android 版本、操作步骤和实际结果。问题反馈入口只打开网页，不会自动上传日志。公开截图前请遮挡 AK、住址和精确位置。
+## 开源许可、版权与来源
 
-## 项目来源
+本项目基于 ZCShou 及贡献者的 [GoGoGo](https://github.com/ZCShou/GoGoGo)（上游提交 `2b2d6b1`）修改，遵循 [GNU GPL v3.0](LICENSE)。
 
-云径由 [Song-Hao-0522](https://github.com/Song-Hao-0522) 独立维护，基于 ZCShou 及贡献者维护的 [GoGoGo（影梭）](https://github.com/ZCShou/GoGoGo) 二次开发，使用[公开源码提交 2b2d6b1](https://github.com/ZCShou/GoGoGo/tree/2b2d6b1caf23a9532431c0734b0980c58035fb90)。云径与上游官方版本分别发布，云径的问题请反馈到本仓库。
-
-2026-12-29，本分支修改了地图密钥配置、单点移动、路线编辑与存储、悬浮控制和定位服务，加入实时调速、运动统计及无需地图的坐标输入模式，将本分支命名为云径，重新设计图标和欢迎页，并将反馈与版本入口切换到独立仓库。
-
-原项目版权归 ZCShou 及相应贡献者所有。保留原项目版权、许可与免责声明。在应用的「设置 → 关于」中可以查看项目来源和完整许可证。项目代码遵循 [GNU GPL v3.0](LICENSE)，不提供任何担保。百度地图 SDK、地图内容及其他第三方依赖各自适用其许可和[服务条款](https://lbsyun.baidu.com/docs/pcsa/law/open/law)。
+- **原项目版权**：Copyright (C) ZCShou 及 GoGoGo 贡献者。
+- **修改声明**：自 2026-12-29 起修改维护（包名与品牌改为 YunJing、内置 AK 与独立签名配置、路线/调速/单程模式等功能调整、图标与欢迎页改版、协议与隐私政策更新、模拟位置权限声明恢复等）。详见 [NOTICE](NOTICE)。
+- **对应源码获取**：本仓库（应用内「设置 → 获取对应源码 / 开源许可与版权」亦可查看许可证全文与源码地址）。
+- **第三方组件**：Kotlin 标准库、XLog、AndroidX 与 Material 组件适用 Apache License 2.0（全文已随应用打包在 `assets/LICENSE-APACHE-2.0.txt`）。百度地图/定位 SDK 为专有 SDK，适用其[服务条款](https://lbsyun.baidu.com/docs/pcsa/law/open/law)，对外分发时需一并关注其与 GPL 的兼容性问题。

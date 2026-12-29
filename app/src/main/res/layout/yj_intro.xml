@@ -1,8 +1,26 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:background="#002A18" android:orientation="vertical" android:gravity="center" android:paddingVertical="24dp">
-    <ImageView android:layout_width="108dp" android:layout_height="108dp" android:src="@drawable/yj_brand" android:contentDescription="@null"/>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_name"
-        android:textStyle="bold" android:textColor="#FCFFF6" android:textSize="36sp" android:letterSpacing="0.08"/>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp"
-        android:text="YUNJING" android:letterSpacing="0.3" android:textSize="12sp" android:textColor="#C6E5BA"/>
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#002A18"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingVertical="24dp">
+
+    <ImageView
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:contentDescription="@null"
+        android:scaleType="fitCenter"
+        android:src="@drawable/yj_brand" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:text="@string/welcome_brand_en"
+        android:textColor="#FCFFF6"
+        android:textSize="20sp"
+        android:textStyle="bold" />
 </LinearLayout>
