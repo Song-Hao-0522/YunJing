@@ -101,11 +101,11 @@
     <string name="zoom_in">放大</string>
     <string name="zoom_out">缩小</string>
 
-    <!-- 百度地图 -->
+    <!-- 地图底图 -->
     <string name="map_pic_sate">卫星图</string>
     <string name="map_pic_normal">普通图</string>
 
-    <!-- 更新 -->
+    <!-- 项目与开源许可 -->
     <string name="project_url" translatable="false">https://github.com/Song-Hao-0522/YunJing</string>
     <string name="upstream_summary">影梭（GoGoGo） · ZCShou 及贡献者</string>
     <string name="project_license">YunJing 基于 GoGoGo（GPL v3.0）修改，点击查看版权、许可与源码</string>
@@ -113,7 +113,7 @@
     <string name="setting_clear_data">清除本地数据</string>
     <string name="setting_clear_data_summary">删除路线、位置历史、设置、同意记录和旧日志</string>
     <string name="clear_data_title">清除本地数据</string>
-    <string name="clear_data_message">将删除以下本地内容：\n• 已保存的路线和选中路线\n• 位置历史（含旧版搜索历史）\n• 坐标单程输入记录\n• 应用设置和协议同意记录\n• 旧日志文件\n\n此操作不可恢复，确定继续吗？</string>
+    <string name="clear_data_message">将删除以下本地内容：\n• 已保存的路线和选中路线\n• 位置历史（含旧版搜索历史）\n• 坐标单程输入记录\n• 应用设置、你填写的 Key 和协议同意记录\n• 旧日志文件\n\n此操作不可恢复，确定继续吗？</string>
     <string name="clear_data_confirm">清除</string>
     <string name="clear_data_cancel">取消</string>
     <string name="app_error_no_map_key">请先填写你自己的天地图 Key 后再使用地图</string>

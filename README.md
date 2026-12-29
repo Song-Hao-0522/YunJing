@@ -6,7 +6,6 @@
 
 [版本发布](https://github.com/Song-Hao-0522/YunJing/releases) · [问题反馈](https://github.com/Song-Hao-0522/YunJing/issues) · [天地图与地图 Key 说明](TIANDITU-MAP.md)
 
-![YunJing 欢迎页](YunJing-Welcome.png)
 
 在地图上选一个位置用悬浮摇杆移动，或按顺序点出一条路线让设备沿路线移动；也可以不加载地图，直接输入经纬度跑一段单程。适用于在自有或已获授权的测试设备上验证地图定位、轨迹绘制和速度变化。
 
@@ -15,7 +14,7 @@
 - **模拟位置移动**：前台服务注入 GPS 与 Network 测试位置，支持悬浮摇杆、路线自动行走、暂停与实时调速。
 - **路线编辑与管理**：本地 WebView 交互编辑节点、后插点、撤销、重命名、复制、保存与历史管理。
 - **坐标单程模式**：无需加载地图，直接输入 WGS84 经纬度序列按指定速度运行。
-- **隐私与本地数据控制**：完整同意《用户协议》和《隐私政策》后才初始化百度地图与定位 SDK；支持撤回同意与一键清除本地数据。
+- **隐私与本地数据控制**：完整同意《用户协议》和《隐私政策》后才初始化地图服务；支持撤回同意与一键清除本地数据。
 
 ## 第一次使用
 
@@ -56,9 +55,8 @@
 环境要求：JDK 21、Gradle 8.13（wrapper 自带下载）、Android Gradle Plugin 8.12.1、Android SDK Platform **35** 与 Build Tools 36.0.0（`targetSdkVersion` 仍为 32）。
 
 1. 在根目录 `local.properties` 配置 `sdk.dir=<你的 Android SDK 路径>`。
-2. Release 签名与可选的内置天地图 Key 通过本地未提交文件注入（已被 `.gitignore` 忽略）：
-   - `keystore.properties`（模板见 `keystore.properties.example`）
-   - 无需 `secrets.properties`（应用不内置任何 Key，由用户在 App 内填写自己的 Key，详见 [TIANDITU-MAP.md](TIANDITU-MAP.md)）
+2. Release 签名通过本地未提交文件 `keystore.properties` 配置（模板见 `keystore.properties.example`，`.gitignore` 已忽略）。
+   - 应用不内置地图 Key，无需配置任何密钥文件；地图 Key 由使用者在 App 内自行填写（详见 [TIANDITU-MAP.md](TIANDITU-MAP.md)）。
 
 ```sh
 # Debug

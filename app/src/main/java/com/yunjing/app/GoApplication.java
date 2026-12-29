@@ -27,7 +27,7 @@ public class GoApplication extends Application {
         boolean logEnabled = !PreferenceManager.getDefaultSharedPreferences(this)
                 .getBoolean("setting_log_off", false);
         initXlog(logEnabled);
-        // 百度 SDK 在用户完整同意隐私政策并真正进入地图页时才初始化，不在进程启动时提前初始化
+        // MapLibre 地图引擎在用户完整同意隐私政策并进入地图页时才初始化，不在进程启动时提前初始化
     }
 
     /**

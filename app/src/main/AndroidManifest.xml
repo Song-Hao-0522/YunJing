@@ -5,7 +5,7 @@
     <!-- 定位：仅在使用地图页面时显示真实位置 -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- 百度地图与定位服务所需网络状态 -->
+    <!-- 天地图在线瓦片加载所需网络状态 -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 模拟位置时的前台服务 -->
