@@ -66,7 +66,7 @@ public class CoordinateActivity extends Activity {
             RunPath path=new RunPath(xy,v,0);
             AppOpsManager ops=getSystemService(AppOpsManager.class);
             if(ops.checkOpNoThrow("android:mock_location",android.os.Process.myUid(),getPackageName())!=AppOpsManager.MODE_ALLOWED) {
-                message.setText("请先在开发者选项中将「云径」选为模拟位置信息应用");return;
+                message.setText("请先在开发者选项中将「YunJing」选为模拟位置信息应用");return;
             }
             final int token=++session;
             ResultReceiver receiver=new ResultReceiver(new Handler(Looper.getMainLooper())){
