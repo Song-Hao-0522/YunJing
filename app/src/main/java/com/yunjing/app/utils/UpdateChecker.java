@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -276,11 +277,21 @@ public final class UpdateChecker {
         }
         msg.append(info.notes.isEmpty() ? "有新版本发布，可前往下载页查看详情。" : info.notes);
         tv.setText(msg.toString());
-        scroll.addView(tv, new ViewGroup.LayoutParams(-1, -2));
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
+        scroll.addView(tv, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 限制公告滚动区的最大高度：约 260dp 与屏幕高度 38% 取较小值，超出部分在框内上下滑动。
+        int screenH = ctx.getResources().getDisplayMetrics().heightPixels;
+        int maxBodyH = Math.min(Math.round(260 * d), Math.round(screenH * 0.38f));
+        LinearLayout wrap = new LinearLayout(ctx);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, maxBodyH));
 
         AlertDialog dialog = new AlertDialog.Builder(ctx)
                 .setTitle("发现新版本 " + info.displayTag())
-                .setView(scroll)
+                .setView(wrap)
                 .setPositiveButton("下载更新", null)
                 .setNeutralButton("忽略此版本", null)
                 .setNegativeButton("稍后提醒", null)

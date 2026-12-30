@@ -90,6 +90,16 @@ public class UpdateCheckerTest {
         String allText = collectText(dlg.getWindow().getDecorView());
         assertTrue(allText.contains("新增在线版本推送提醒功能"));
 
+        // 正文滚动区应为受限固定高度（短窗口 + 内部滑动），不能撑满全屏
+        android.widget.ScrollView bodyScroll = findScrollView(dlg.getWindow().getDecorView());
+        assertNotNull(bodyScroll);
+        int bodyH = bodyScroll.getLayoutParams().height;
+        float density = ctx.getResources().getDisplayMetrics().density;
+        int expectedCap = Math.min(Math.round(260 * density),
+                Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.38f));
+        assertTrue("scroll height should be exact px cap", bodyH == expectedCap);
+        assertTrue(bodyH > 0 && bodyH < ctx.getResources().getDisplayMetrics().heightPixels / 2);
+
         // Click ignore -> persists ignored tag and stops auto prompt for this version
         Button ignoreBtn = findButton(dlg.getWindow().getDecorView(), "忽略此版本");
         assertNotNull(ignoreBtn);
@@ -117,6 +127,18 @@ public class UpdateCheckerTest {
     public void buildConfigVersionMatchesExpectedBump() {
         assertEquals("1.0.7", BuildConfig.VERSION_NAME);
         assertEquals(8, BuildConfig.VERSION_CODE);
+    }
+
+    private static android.widget.ScrollView findScrollView(android.view.View v) {
+        if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.ScrollView s = findScrollView(g.getChildAt(i));
+                if (s != null) return s;
+            }
+        }
+        return null;
     }
 
     private static String collectText(android.view.View v) {
