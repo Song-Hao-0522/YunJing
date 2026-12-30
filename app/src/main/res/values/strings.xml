@@ -55,7 +55,7 @@
     <string name="setting_log_off">关闭日志</string>
     <string name="setting_history_expiration">历史记录有效期(天)</string>
     <!-- 关于相关参数 -->
-    <string name="setting_group_about">关于云径</string>
+    <string name="setting_group_about">关于 YunJing</string>
     <string name="setting_version">版本号</string>
     <string name="setting_author">上游作者</string>
 
