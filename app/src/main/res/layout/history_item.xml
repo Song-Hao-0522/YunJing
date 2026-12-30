@@ -3,7 +3,7 @@
     android:gravity="center_vertical" android:descendantFocusability="blocksDescendants">
     <LinearLayout android:layout_width="0dp" android:layout_height="64dp" android:layout_weight="1"
         android:gravity="center_vertical" android:paddingHorizontal="10dp"
-        android:background="@drawable/ui_touch" android:duplicateParentState="true">
+        android:background="@drawable/ui_touch">
         <TextView android:id="@+id/LocationID" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone"/>
         <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ui_time"/>
         <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
@@ -16,5 +16,5 @@
     </LinearLayout>
     <ImageButton android:id="@+id/deleteRecord" android:layout_width="44dp" android:layout_height="64dp"
         android:layout_marginStart="3dp" android:contentDescription="删除记录" android:focusable="false"
-        android:src="@drawable/ui_del" android:background="@drawable/ui_touch"/>
+        android:src="@drawable/ui_del" android:tint="#B83E32" android:background="@drawable/history_delete_touch"/>
 </LinearLayout>

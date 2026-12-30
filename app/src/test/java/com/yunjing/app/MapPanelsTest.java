@@ -4,6 +4,8 @@ import static org.junit.Assert.*;
 
 import android.graphics.Rect;
 import android.view.View;
+import android.view.MotionEvent;
+import com.yunjing.app.joystick.RockerView;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -59,5 +61,33 @@ public class MapPanelsTest {
         }
         route.findViewById(R.id.faBtnStart).performClick();
         assertEquals("new",events.get(0));
+        route.findViewById(R.id.locate_lock).performClick();
+        assertEquals("locate",events.get(1));
+    }
+
+    @Test public void tappingMovingKnobWithJitterUnlocksAndStops() {
+        MainActivity host=Robolectric.buildActivity(MainActivity.class).get();
+        RockerView rocker=new RockerView(host);
+        layout(rocker,200,200);
+        ArrayList<Double> radii=new ArrayList<>();
+        rocker.setListener((auto,angle,r)->radii.add(r));
+        touch(rocker,MotionEvent.ACTION_DOWN,100);
+        touch(rocker,MotionEvent.ACTION_MOVE,160);
+        touch(rocker,MotionEvent.ACTION_UP,160);
+        assertEquals(1.0,radii.get(radii.size()-1),0.001);
+        touch(rocker,MotionEvent.ACTION_DOWN,160);
+        touch(rocker,MotionEvent.ACTION_MOVE,159);
+        touch(rocker,MotionEvent.ACTION_UP,159);
+        assertEquals(0.0,radii.get(radii.size()-1),0.001);
+        touch(rocker,MotionEvent.ACTION_DOWN,100);
+        touch(rocker,MotionEvent.ACTION_MOVE,40);
+        touch(rocker,MotionEvent.ACTION_UP,40);
+        assertEquals(0.0,radii.get(radii.size()-1),0.001);
+    }
+
+    private void touch(View v,int action,int x) {
+        MotionEvent e=MotionEvent.obtain(0,0,action,x,100,0);
+        v.onTouchEvent(e);
+        e.recycle();
     }
 }

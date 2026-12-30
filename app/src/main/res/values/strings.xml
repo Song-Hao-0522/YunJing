@@ -1,4 +1,5 @@
 <resources>
+    <string name="brand_wordmark" translatable="false">YUNJING</string>
     <string name="app_name">YunJing</string>
     <string name="app_settings">设置</string>
     <string name="app_history">历史记录</string>
@@ -32,7 +33,7 @@
     <string name="app_btn_disagree">不同意</string>
 
     <!-- 移动相关参数 -->
-    <string name="setting_group_move">移动</string>
+    <string name="setting_group_move">运动速度</string>
     <string name="setting_walk">步行速度(米/秒)</string>
     <string name="setting_walk_default">1.2</string>
     <string name="setting_run">跑步速度(米/秒)</string>
@@ -43,18 +44,18 @@
     <string name="setting_altitude_default">55.0</string>
 
     <!-- 位置偏移相关参数 -->
-    <string name="setting_group_location_offset">位置偏移</string>
+    <string name="setting_group_location_offset">定位参数</string>
     <string name="setting_random_offset">随机偏移</string>
     <string name="setting_random_offset_summary">仅在使用历史位置时生效</string>
     <string name="setting_random_offset_default">10.0</string>
     <string name="setting_lat_max_offset">纬度最大偏移距离(米)</string>
     <string name="setting_lon_max_offset">经度最大偏移距离(米)</string>
     <!-- 记录相关参数 -->
-    <string name="setting_group_log">记录</string>
+    <string name="setting_group_log">日志与历史</string>
     <string name="setting_log_off">关闭日志</string>
     <string name="setting_history_expiration">历史记录有效期(天)</string>
     <!-- 关于相关参数 -->
-    <string name="setting_group_about">关于</string>
+    <string name="setting_group_about">关于云径</string>
     <string name="setting_version">版本号</string>
     <string name="setting_author">上游作者</string>
 
@@ -108,7 +109,7 @@
     <string name="project_url" translatable="false">https://github.com/Song-Hao-0522/YunJing</string>
     <string name="upstream_summary">影梭（GoGoGo） · ZCShou 及贡献者</string>
     <string name="project_license">YunJing 基于 GoGoGo（GPL v3.0）修改，点击查看版权、许可与源码</string>
-    <string name="setting_group_data">数据</string>
+    <string name="setting_group_data">本地数据</string>
     <string name="setting_clear_data">清除本地数据</string>
     <string name="setting_clear_data_summary">删除路线、位置历史、设置、同意记录和旧日志</string>
     <string name="clear_data_title">清除本地数据</string>

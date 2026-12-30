@@ -139,6 +139,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         ((GoApplication) getApplication()).initMap();
         sActiveInstance = new WeakReference<>(this);
         setContentView(R.layout.activity_main);
+        drawer=findViewById(R.id.mainDrawer);
+        setupMenu();
 
         getWindow().setStatusBarColor(0xfff6faf7);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
@@ -280,6 +282,10 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
 
     @Override
     public void onBackPressed() {
+        if (drawer.isDrawerVisible(android.view.Gravity.START)) {
+            drawer.closeDrawer(android.view.Gravity.START);
+            return;
+        }
         if(routePage!=null&&routePage.visible()){routePage.back();return;}
         moveTaskToBack(false);
     }
@@ -311,9 +317,18 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         startActivity(new Intent(this, HistoryActivity.class));
     }
 
+    private androidx.drawerlayout.widget.DrawerLayout drawer;
+
     void openMenu() {
-        UiSheet sheet = new UiSheet(this, "云径");
+        drawer.openDrawer(android.view.Gravity.START);
+    }
+
+    private void setupMenu() {
+        MapMenu sheet = new MapMenu(this, drawer);
+        sheet.section("常用");
+        sheet.option("欢迎页", R.drawable.ui_home, () -> startActivity(new Intent(this, WelcomeActivity.class)));
         sheet.option("历史记录", R.drawable.ui_time, this::openHistory);
+        sheet.section("应用与定位");
         sheet.option("设置", R.drawable.ui_settings, () ->
                 startActivity(new Intent(this, SettingsActivity.class)));
         sheet.option("天地图 Key", R.drawable.ui_key, () ->
@@ -327,11 +342,10 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             }
             GoUtils.DisplayToast(this, getString(R.string.app_error_dev));
         });
-        sheet.option("欢迎页", R.drawable.ui_home, () -> startActivity(new Intent(this, WelcomeActivity.class)));
+        sheet.section("项目与支持");
         sheet.option("项目主页", R.drawable.ui_external, () -> openProject(""));
         sheet.option("问题反馈", R.drawable.ui_external, () -> openProject("/issues"));
         sheet.option("版本发布", R.drawable.ui_external, () -> openProject("/releases"));
-        sheet.show();
     }
 
     private String coordinates() {
@@ -382,7 +396,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 mStyleReady = true;
                 renderSelectedPoint();
                 if (mHasRealLocation && mLastRealLocation != null && !isMockServStart) {
-                    updateBlueDotOnMap(mLastRealLocation);
+                    heading.update(mLastRealLocation,0,false);
                     maybeMoveToFirstLocation(mLastRealLocation);
                 }
             });
@@ -514,7 +528,6 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         mCurrentLat = loc.getLatitude();
         mCurrentLon = loc.getLongitude();
         refreshPanel();
-        if (mStyleReady) updateBlueDotOnMap(mLastRealLocation);
         if (routePage != null) routePage.setUserLocation(loc.getLongitude(),loc.getLatitude(),loc.getBearing(),moving);
         if (mLocationFollowLock && mMap != null) {
             mMap.moveCamera(CameraUpdateFactory.newLatLng(mLastRealLocation));
@@ -534,17 +547,23 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         mLocationFollowLock = enabled;
     }
 
-    private void locateAndLockCurrentPosition() {
-        LatLng target = isMockServStart
-                ? new LatLng(mCurrentLat, mCurrentLon)
-                : (mLastRealLocation != null ? mLastRealLocation : null);
+    LatLng locationForMap() {
+        // A saved route or its moving runner is not a device location.
+        if (isMockServStart && routeGps == null) return new LatLng(mCurrentLat, mCurrentLon);
+        LatLng target = mLastRealLocation;
         if (target == null) {
             // 还没有拿到定位，触发一次主动刷新并提示
             startRealLocationUpdates();
-            GoUtils.DisplayToast(this, "正在获取当前位置，请稍候…");
-            return;
+            GoUtils.DisplayToast(this, isMockServStart ? "暂无真实定位" : "正在获取当前位置，请稍候…");
         }
+        return target;
+    }
+
+    private void locateAndLockCurrentPosition() {
+        LatLng target = locationForMap();
+        if (target == null) return;
         setLocationFollowLock(true);
+        if (routeGps != null) updateBlueDotOnMap(target);
         if (mMap != null) {
             double z = mMap.getCameraPosition().zoom;
             mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(target, Math.max(z, 16.0)));
@@ -576,11 +595,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             setupMapOverlayLayers(style);
             mStyleReady = true;
             renderSelectedPoint();
-            if (isMockServStart) {
-                updateBlueDotOnMap(new LatLng(mCurrentLat, mCurrentLon));
-            } else if (mLastRealLocation != null) {
-                updateBlueDotOnMap(mLastRealLocation);
-            }
+            if (routeGps != null && mLocationFollowLock) updateBlueDotOnMap(mLastRealLocation);
         });
     }
 
@@ -593,7 +608,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 withMapStyle(style -> TiandituMaps.applyBaseType(style, checkedId != R.id.mapNormal)));
 
         MapPanels.bind(findViewById(R.id.drawer_layout), this::openMenu, () -> {
-            if (mLocationFollowLock) setLocationFollowLock(false);
+            if (mLocationFollowLock && routeGps == null) setLocationFollowLock(false);
             else locateAndLockCurrentPosition();
         }, () -> zoomMap(1), () -> zoomMap(-1));
 
@@ -780,7 +795,9 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         if(point==null) return;
         if(routePage==null){
             routePage=new RoutePage(this);
-            addContentView(routePage,new android.view.ViewGroup.LayoutParams(-1,-1));
+            if (mLastRealLocation != null && !isMockServStart)
+                routePage.setUserLocation(mLastRealLocation.getLongitude(),mLastRealLocation.getLatitude(),0,false);
+            this.<android.widget.FrameLayout>findViewById(R.id.mapPages).addView(routePage,-1,-1);
         }
         findViewById(R.id.drawer_layout).setVisibility(View.INVISIBLE);
         routePage.showPage(point,mMap!=null?(float)mMap.getCameraPosition().zoom:14f,fromPoint && !isMockServStart);
@@ -796,13 +813,12 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
                 mCurrentLon=xy[0];mCurrentLat=xy[1];
                 refreshPanel();
                 LatLng point=new LatLng(mCurrentLat,mCurrentLon);
-                updateBlueDotOnMap(point);
                 heading.update(point,(float)xy[2],moving);
                 if (routePage != null) routePage.setUserLocation(mCurrentLon,mCurrentLat,(float)xy[2],moving);
-                if (mLocationFollowLock) mMap.moveCamera(CameraUpdateFactory.newLatLng(point));
+                if (routeGps == null && mLocationFollowLock) mMap.moveCamera(CameraUpdateFactory.newLatLng(point));
                 try {
                     LatLngBounds bounds=mMap.getProjection().getVisibleRegion().latLngBounds;
-                    if(mMarkLatLngMap==null && bounds!=null && !bounds.contains(point))
+                    if(!(routeGps!=null && mLocationFollowLock) && mMarkLatLngMap==null && bounds!=null && !bounds.contains(point))
                         mMap.moveCamera(CameraUpdateFactory.newLatLng(point));
                 } catch (Exception ignored) {}
             }
@@ -835,7 +851,15 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         Intent serviceGoIntent = new Intent(MainActivity.this, ServiceGo.class);
         stopService(serviceGoIntent);
         isMockServStart = false;
-        heading.hide();
+        if (routeGps != null) {
+            setLocationFollowLock(false);
+            updateBlueDotOnMap(null);
+        }
+        if (mLastRealLocation != null) {
+            mCurrentLon=mLastRealLocation.getLongitude();
+            mCurrentLat=mLastRealLocation.getLatitude();
+        }
+        heading.update(mLastRealLocation,0,false);
         if(routePage!=null)routePage.setUserLocation(mCurrentLon,mCurrentLat,0,false);
         refreshPanel();
         positionHandler.removeCallbacks(followMock);

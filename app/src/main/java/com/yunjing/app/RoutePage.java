@@ -59,11 +59,6 @@ final class RoutePage extends FrameLayout {
     private static final String SRC_LINE = "rp-line-src";
     private static final String LAYER_LINE = "rp-line-layer";
     private static final String SRC_NODES = "rp-nodes-src";
-    private static final String SRC_RUNNER = "rp-runner-src";
-    private static final String LAYER_RUNNER = "rp-runner-layer";
-    private static final String SRC_ME = "rp-me-src";
-    private static final String LAYER_ME = "rp-me-layer";
-    private volatile LatLng userPos;
 
     private final MainActivity host;
     private volatile LatLng origin;
@@ -76,6 +71,7 @@ final class RoutePage extends FrameLayout {
     private boolean movingPoint;
     private volatile boolean editNodes, dialogVisible;
     private LatLng runnerPos;
+    private final FrameLayout nodeLayer;
     private final MotionArrow heading;
     private boolean paused;
     private WebView panel;
@@ -106,12 +102,17 @@ final class RoutePage extends FrameLayout {
         tiles.onCreate(null);
         addView(tiles, new FrameLayout.LayoutParams(-1, -1));
 
-        heading = new MotionArrow(tiles);
+        // Keep all numbered nodes below the moving marker, even when adding nodes later.
+        nodeLayer = new FrameLayout(host);
+        addView(nodeLayer, new FrameLayout.LayoutParams(-1,-1));
+        heading = new MotionArrow(tiles, nodeLayer);
         panel = new RouteGestureWebView(host);
         panel.setBackgroundColor(Color.TRANSPARENT);
         addView(panel, new FrameLayout.LayoutParams(-1, -1));
-        controls = new RoutePanels(host, action ->
-                js("routeAction('" + action + "')"));
+        controls = new RoutePanels(host, action -> {
+            if ("locate".equals(action)) locateUser();
+            else js("routeAction('" + action + "')");
+        });
         controls.setVisibility(INVISIBLE);
         addView(controls, new FrameLayout.LayoutParams(-1, -1));
         WebSettings settings = panel.getSettings();
@@ -157,10 +158,7 @@ final class RoutePage extends FrameLayout {
 
     private void setupRouteLayers(Style style) {
         TiandituMaps.addLineSourceLayer(style, SRC_LINE, LAYER_LINE, "#08785D", 3.5f);
-        TiandituMaps.addCircleSourceLayer(style, SRC_RUNNER, LAYER_RUNNER, "#2269ff", 7f, "#ffffff", 2f);
-        TiandituMaps.addCircleSourceLayer(style, SRC_ME, LAYER_ME, "#1E88E5", 7f, "#ffffff", 3f);
-        LatLng me = userPos;
-        if (me != null) TiandituMaps.updatePoints(style, SRC_ME, Collections.singletonList(me), null);
+        TiandituMaps.addCircleSourceLayer(style, "rp-device", "rp-device-layer", "#1E88E5", 7f, "#ffffff", 3f);
     }
 
     private void js(String code) {
@@ -202,7 +200,6 @@ final class RoutePage extends FrameLayout {
         if (map != null && center != null) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(center, zoom > 0 ? zoom : 14));
         }
-        if (runnerPos==null && userPos != null && map != null) map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_ME, Collections.singletonList(userPos), null));
         if (loaded && center != null) js("reopen(" + edit + ",[" + center.getLongitude() + "," + center.getLatitude() + "])");
     }
 
@@ -242,7 +239,7 @@ final class RoutePage extends FrameLayout {
             tv.setGravity(android.view.Gravity.CENTER);
             tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 10);
             tv.setTypeface(null, android.graphics.Typeface.BOLD);
-            addView(tv, 1, new LayoutParams(Math.round(22 * getResources().getDisplayMetrics().density),
+            nodeLayer.addView(tv, new LayoutParams(Math.round(22 * getResources().getDisplayMetrics().density),
                     Math.round(22 * getResources().getDisplayMetrics().density)));
             nodeViews.add(tv);
         }
@@ -319,25 +316,33 @@ final class RoutePage extends FrameLayout {
     void setUserLocation(double lon, double lat, float bearing, boolean moving) {
         if (lat == 0.0 && lon == 0.0) return;
         LatLng pos = new LatLng(lat, lon);
-        userPos = pos;
         if (runnerPos!=null) return;
         heading.update(pos,bearing,moving);
-        if (map != null) {
-            map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_ME, Collections.singletonList(pos), null));
-        }
+    }
+
+    private void locateUser() {
+        LatLng target = host.locationForMap();
+        if (map == null || target == null) return;
+        if (runnerPos == null) heading.update(target,0,false);
+        else showDevicePoint(target);
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(target, Math.max(16, map.getCameraPosition().zoom)));
+    }
+
+    private void showDevicePoint(LatLng target) {
+        if (map != null) map.getStyle(style -> TiandituMaps.updatePoints(style, "rp-device",
+                target == null ? Collections.emptyList() : Collections.singletonList(target), null));
     }
 
     void started(double speed) {
         paused=false;
-        heading.hide();
-        if(map!=null)map.getStyle(style->TiandituMaps.updatePoints(style,SRC_ME,Collections.emptyList(),null));
         js("startLive(" + speed + ")");
         moveRunner(0);
+        heading.update(runnerPos,0,false);
     }
 
     void state(boolean pause, double speed) {
         paused=pause;
-        if(pause)heading.hide();
+        if(pause)heading.stop();
         js("liveState(" + pause + "," + speed + ")");
     }
 
@@ -349,8 +354,6 @@ final class RoutePage extends FrameLayout {
         LatLng a = nodes.get(i), b = nodes.get(i + 1);
         runnerPos = new LatLng(a.getLatitude() + (b.getLatitude() - a.getLatitude()) * f,
                 a.getLongitude() + (b.getLongitude() - a.getLongitude()) * f);
-        LatLng pos = runnerPos;
-        map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_RUNNER, Collections.singletonList(pos), null));
     }
 
     void progress(Bundle b) {
@@ -361,10 +364,8 @@ final class RoutePage extends FrameLayout {
 
     void ended(boolean done) {
         runnerPos = null;
-        heading.hide();
-        if (map != null) {
-            map.getStyle(style -> TiandituMaps.updatePoints(style, SRC_RUNNER, Collections.emptyList(), null));
-        }
+        heading.stop();
+        showDevicePoint(null);
         js("endLive(" + done + ")");
     }
 

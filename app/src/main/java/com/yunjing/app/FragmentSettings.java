@@ -2,8 +2,6 @@ package com.yunjing.app;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -17,11 +15,9 @@ import androidx.preference.SwitchPreferenceCompat;
 
 import com.yunjing.app.service.ServiceGo;
 import com.yunjing.app.utils.GoUtils;
-import com.yunjing.app.utils.TiandituMaps;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Objects;
 import java.util.Scanner;
 
 public class FragmentSettings extends PreferenceFragmentCompat {
@@ -72,35 +68,6 @@ public class FragmentSettings extends PreferenceFragmentCompat {
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         // Load the preferences from an XML resource
         addPreferencesFromResource(R.xml.preferences_main);
-
-        EditTextPreference pfTiandituKey = findPreference(TiandituMaps.PREFS_CUSTOM_KEY);
-        if (pfTiandituKey != null) {
-            pfTiandituKey.setSummaryProvider(pref -> {
-                String v = ((EditTextPreference) pref).getText();
-                if (v == null || v.trim().isEmpty()) {
-                    return "未填写（地图功能需填写你自己的 Key 后使用）";
-                }
-                String t = v.trim();
-                return "已配置 · 点击修改";
-            });
-            pfTiandituKey.setOnPreferenceChangeListener((pref, newValue) -> {
-                String v = String.valueOf(newValue).trim();
-                if (v.isEmpty()) {
-                    Toast.makeText(getContext(), "已清空 Key，地图功能将暂停加载直到重新填写", Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(getContext(), "天地图 Key 已保存，返回地图页自动生效", Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            });
-        }
-
-        Preference secCode = findPreference("tianditu_security_code");
-        if (secCode != null) {
-            secCode.setOnPreferenceClickListener(pref -> {
-                showTiandituSecurityCodeDialog();
-                return true;
-            });
-        }
 
         EditTextPreference pfWalk = findPreference("setting_walk");
         setupDecimalEditTextPreference(pfWalk);
@@ -164,20 +131,30 @@ public class FragmentSettings extends PreferenceFragmentCompat {
 
     private void showLicenseDialog() {
         String message = getString(R.string.license_legal_notice) + getString(R.string.project_url);
-        new AlertDialog.Builder(requireContext())
-                .setTitle("开源许可与版权")
-                .setMessage(message)
-                .setPositiveButton("GPL v3 全文", (d, w) -> showAssetTextDialog("GNU GPL v3.0", "LICENSE.txt"))
-                .setNegativeButton("第三方组件许可", (d, w) -> showThirdPartyLicensesDialog())
-                .setNeutralButton("获取源码", (d, w) -> {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.project_url)));
-                    try {
-                        startActivity(intent);
-                    } catch (Exception e) {
-                        Toast.makeText(requireContext(), "未找到可打开网页的应用", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .show();
+        android.view.View content = getLayoutInflater().inflate(R.layout.dialog_license, null);
+        android.widget.TextView text = content.findViewById(R.id.licenseBody);
+        text.setText(message);
+        AlertDialog dialog = new AlertDialog.Builder(requireContext()).setView(content).create();
+        content.findViewById(R.id.licenseGpl).setOnClickListener(v -> {
+            dialog.dismiss();
+            showAssetTextDialog("GNU GPL v3.0", "LICENSE.txt");
+        });
+        content.findViewById(R.id.licenseThirdParty).setOnClickListener(v -> {
+            dialog.dismiss();
+            showThirdPartyLicensesDialog();
+        });
+        content.findViewById(R.id.licenseSource).setOnClickListener(v -> {
+            dialog.dismiss();
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.project_url))));
+            } catch (android.content.ActivityNotFoundException e) {
+                Toast.makeText(requireContext(), "未找到可打开网页的应用", Toast.LENGTH_SHORT).show();
+            }
+        });
+        dialog.show();
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        dialog.getWindow().setLayout(Math.min(dm.widthPixels, Math.round(504*dm.density)),
+                Math.round(dm.heightPixels*.88f));
     }
 
     private void showThirdPartyLicensesDialog() {
@@ -194,66 +171,6 @@ public class FragmentSettings extends PreferenceFragmentCompat {
                 .setPositiveButton("许可全文", (d, w) -> showAssetTextDialog("第三方许可全文", "LICENSE-THIRD-PARTY.txt"))
                 .setNegativeButton("关闭", null)
                 .show();
-    }
-
-    @SuppressWarnings("deprecation")
-    private void showTiandituSecurityCodeDialog() {
-        Context ctx = requireContext();
-        String pkg = ctx.getPackageName();
-        String sha1 = "未知";
-        try {
-            android.content.pm.PackageManager pm = ctx.getPackageManager();
-            byte[] certBytes = new byte[0];
-            if (android.os.Build.VERSION.SDK_INT >= 28) {
-                android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
-                if (pi.signingInfo != null) {
-                    android.content.pm.Signature[] certs = pi.signingInfo.getApkContentsSigners();
-                    if (certs == null || certs.length == 0) certs = pi.signingInfo.getSigningCertificateHistory();
-                    if (certs != null && certs.length > 0) certBytes = certs[0].toByteArray();
-                }
-            }
-            if (certBytes.length == 0) {
-                android.content.pm.PackageInfo pi = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES);
-                if (pi.signatures != null && pi.signatures.length > 0) certBytes = pi.signatures[0].toByteArray();
-            }
-            if (certBytes.length > 0) {
-                sha1 = formatSha1(java.security.MessageDigest.getInstance("SHA-1").digest(certBytes));
-            }
-        } catch (Exception e) {
-            sha1 = "读取失败";
-        }
-
-        String url = TiandituMaps.TIANDITU_CONSOLE_URL;
-        String msg = "本应用不内置公共地图 Key，可在这里查看你自己申请 Key 时需要填写的信息（官方申请入口：" + url + "）：\n\n"
-                + "应用类型选「安卓端」。包名和签名 SHA1 是分开填写的，可点击下方对应按钮分别复制：\n\n"
-                + "包名：\n" + pkg + "\n\n"
-                + "发布版签名 SHA1：\n" + sha1 + "\n\n"
-                + "注意：Release 正式包与 Debug 调试包签名不同，申请到的 Key 要和对应签名的安装包一起使用。";
-        final String finalSha1 = sha1;
-        new AlertDialog.Builder(ctx)
-                .setTitle("天地图申请参数（包名与签名 SHA1）")
-                .setMessage(msg)
-                .setPositiveButton("复制包名", (d, w) -> copyToClipboard(ctx, pkg))
-                .setNegativeButton("复制 SHA1", (d, w) -> copyToClipboard(ctx, finalSha1))
-                .setNeutralButton("复制网址", (d, w) -> copyToClipboard(ctx, url))
-                .show();
-    }
-
-    static String formatSha1(byte[] digest) {
-        StringBuilder sb = new StringBuilder();
-        for (byte b : digest) {
-            if (sb.length() > 0) sb.append(':');
-            sb.append(String.format(java.util.Locale.ROOT, "%02X", b & 0xff));
-        }
-        return sb.toString();
-    }
-
-    private void copyToClipboard(Context ctx, String text) {
-        ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("YunJing", text));
-            Toast.makeText(ctx, "已复制：" + text, Toast.LENGTH_SHORT).show();
-        }
     }
 
     private void showAssetTextDialog(String title, String assetName) {

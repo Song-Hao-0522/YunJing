@@ -3,6 +3,7 @@ package com.yunjing.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.AlertDialog;
@@ -10,7 +11,6 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.TextView;
 
-import androidx.preference.EditTextPreference;
 import androidx.preference.Preference;
 
 import com.yunjing.app.utils.TiandituMaps;
@@ -27,6 +27,33 @@ public class AppStartupTest {
 
     private void grantConsent(android.content.Context ctx) {
         GoApplication.savePrivacyConsent(ctx, true, true);
+    }
+
+    @Test public void historyConfirmationsSurviveBackgroundAndCanBeCancelled() throws Exception {
+        grantConsent(org.robolectric.RuntimeEnvironment.getApplication());
+        ActivityController<HistoryActivity> history = Robolectric.buildActivity(HistoryActivity.class).setup();
+        try {
+            java.lang.reflect.Method single = HistoryActivity.class.getDeclaredMethod("showDeleteDialog", String.class);
+            java.lang.reflect.Method all = HistoryActivity.class.getDeclaredMethod("clearAll");
+            single.setAccessible(true);
+            all.setAccessible(true);
+            single.invoke(history.get(), "123");
+            verifyConfirmation(history, "删除该项");
+            all.invoke(history.get());
+            verifyConfirmation(history, "删除全部");
+        } finally {
+            history.pause().stop().destroy();
+        }
+    }
+
+    private void verifyConfirmation(ActivityController<HistoryActivity> history, String message) {
+        android.app.Dialog dialog = ShadowAlertDialog.getLatestDialog();
+        history.pause().stop().restart().start().resume().visible();
+        assertTrue(dialog.isShowing());
+        assertTrue(collectText(dialog.getWindow().getDecorView()).contains(message));
+        findButton(dialog.getWindow().getDecorView(), "取消").performClick();
+        org.robolectric.shadows.ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
+        assertFalse(dialog.isShowing());
     }
 
     @Test
@@ -57,40 +84,15 @@ public class AppStartupTest {
     }
 
     @Test
-    public void settingsPreferencesAndNewKeyAndLicenseDialogsWork() throws Exception {
+    public void settingsAvoidDuplicateMapEntriesAndLicenseDialogsWork() throws Exception {
         SettingsActivity sa = buildConsentedSettings();
         FragmentSettings f = (FragmentSettings) sa.getSupportFragmentManager().findFragmentById(R.id.settings);
         assertNotNull(f);
 
-        EditTextPreference keyPref = f.findPreference(TiandituMaps.PREFS_CUSTOM_KEY);
-        assertNotNull(keyPref);
-        assertTrue(keyPref.getSummary().toString().contains("未填写"));
-
-        Preference sec = f.findPreference("tianditu_security_code");
-        assertNotNull(sec);
-        sec.performClick();
-        android.app.Dialog secDialog = ShadowAlertDialog.getLatestDialog();
-        assertNotNull(secDialog);
-        assertTrue(secDialog.isShowing());
-        String secText = collectText(secDialog.getWindow().getDecorView());
-        assertTrue("security code text should contain package, got: " + secText, secText.contains("com.yunjing.app"));
-        assertTrue(secText.contains("签名 SHA1"));
-        Button copyPkgBtn = findButton(secDialog.getWindow().getDecorView(), "复制包名");
-        assertNotNull(copyPkgBtn);
-        copyPkgBtn.performClick();
-        org.robolectric.shadows.ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
-        android.content.ClipboardManager cm = (android.content.ClipboardManager) sa.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-        assertEquals("com.yunjing.app", cm.getPrimaryClip().getItemAt(0).getText().toString());
-        assertFalse(secDialog.isShowing());
-
-        // 自定义 Key 保存后生效，清空后回落
-        assertTrue(keyPref.getOnPreferenceChangeListener().onPreferenceChange(keyPref, "my-test-tk-9999"));
-        androidx.preference.PreferenceManager.getDefaultSharedPreferences(sa)
-                .edit().putString(TiandituMaps.PREFS_CUSTOM_KEY, "my-test-tk-9999").commit();
-        assertTrue(TiandituMaps.effectiveKey(sa).equals("my-test-tk-9999"));
-        androidx.preference.PreferenceManager.getDefaultSharedPreferences(sa)
-                .edit().remove(TiandituMaps.PREFS_CUSTOM_KEY).commit();
-        assertEquals("", TiandituMaps.effectiveKey(sa));
+        assertNull(f.findPreference(TiandituMaps.PREFS_CUSTOM_KEY));
+        assertNull(f.findPreference("tianditu_security_code"));
+        assertNotNull(f.findPreference("setting_walk"));
+        assertNotNull(f.findPreference("setting_author"));
 
         // GPL 许可弹窗与全文读取
         Preference lic = f.findPreference("license");
@@ -225,7 +227,7 @@ public class AppStartupTest {
     public void sha1FormatterProducesStandardColonHex() {
         byte[] sample = new byte[20];
         for (int i = 0; i < 20; i++) sample[i] = (byte) (i * 13);
-        String formatted = FragmentSettings.formatSha1(sample);
+        String formatted = TiandituMaps.formatSha1(sample);
         assertEquals(59, formatted.length()); // 20*2 + 19 colons
         assertTrue(formatted.matches("([0-9A-F]{2}:){19}[0-9A-F]{2}"));
         assertTrue(formatted.startsWith("00:0D:1A:"));

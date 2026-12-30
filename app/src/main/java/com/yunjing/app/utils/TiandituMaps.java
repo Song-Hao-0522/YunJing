@@ -97,15 +97,19 @@ public final class TiandituMaps {
             }
             if (certBytes.length == 0) return "未知";
             byte[] digest = MessageDigest.getInstance("SHA-1").digest(certBytes);
-            StringBuilder sb = new StringBuilder();
-            for (byte b : digest) {
-                if (sb.length() > 0) sb.append(':');
-                sb.append(String.format(Locale.ROOT, "%02X", b & 0xff));
-            }
-            return sb.toString();
+            return formatSha1(digest);
         } catch (Exception e) {
             return "读取失败";
         }
+    }
+
+    public static String formatSha1(byte[] digest) {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : digest) {
+            if (sb.length() > 0) sb.append(':');
+            sb.append(String.format(Locale.ROOT, "%02X", b & 0xff));
+        }
+        return sb.toString();
     }
 
     /** 弹出自定义天地图 Key 输入对话框（含申请引导与包名/SHA1 一键复制），保存成功后回调 onSaved。 */
@@ -128,7 +132,7 @@ public final class TiandituMaps {
         TextView codeTv = new TextView(context);
         codeTv.setTextSize(11.5f);
         codeTv.setTextColor(0xFF0A4D40);
-        codeTv.setBackgroundColor(0xFFF0F6F4);
+        codeTv.setBackgroundResource(com.yunjing.app.R.drawable.ui_soft);
         codeTv.setPadding(Math.round(10 * d), Math.round(8 * d), Math.round(10 * d), Math.round(8 * d));
         LinearLayout.LayoutParams lpCode = new LinearLayout.LayoutParams(-1, -2);
         lpCode.setMargins(0, Math.round(12 * d), 0, Math.round(10 * d));
@@ -183,12 +187,29 @@ public final class TiandituMaps {
         lpInput.setMargins(0, Math.round(10 * d), 0, 0);
         box.addView(input, lpInput);
 
-        AlertDialog dialog = new AlertDialog.Builder(context)
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+        scroll.addView(box);
+        AlertDialog.Builder builder = new AlertDialog.Builder(context)
                 .setTitle("填写你的天地图 Key")
-                .setView(box)
+                .setView(scroll)
                 .setPositiveButton("保存并使用", null)
-                .setNegativeButton("取消", null)
-                .create();
+                .setNegativeButton("取消", null);
+        AlertDialog dialog = builder.create();
+        if (!existing.isEmpty()) {
+            android.widget.Button clear = new android.widget.Button(context);
+            clear.setText("清除已保存的 Key");
+            clear.setTextColor(0xffa93b31);
+            clear.setBackgroundResource(com.yunjing.app.R.drawable.ui_soft);
+            box.addView(clear);
+            clear.setOnClickListener(v ->
+                new AlertDialog.Builder(context).setMessage("清除后地图将暂停加载，直到重新填写 Key。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("清除", (confirm, action) -> {
+                        PreferenceManager.getDefaultSharedPreferences(context).edit().remove(PREFS_CUSTOM_KEY).apply();
+                        dialog.dismiss();
+                        if (onSaved != null) onSaved.run();
+                    }).show());
+        }
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String val = input.getText().toString().trim();

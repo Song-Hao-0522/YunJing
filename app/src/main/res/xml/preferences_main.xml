@@ -3,23 +3,7 @@
     app:iconSpaceReserved="false">
 
     <PreferenceCategory
-        app:title="地图服务"
-        app:iconSpaceReserved="false">
-
-        <EditTextPreference
-            app:key="setting_tianditu_key"
-            app:title="天地图 Key"
-            app:dialogTitle="填写你的天地图 Key"
-            app:iconSpaceReserved="false" />
-
-        <Preference
-            app:key="tianditu_security_code"
-            app:title="本机安全码（包名与签名 SHA1）"
-            app:summary="分别复制包名、签名 SHA1 或官方申请网址"
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
+        app:layout="@layout/settings_section"
         app:title="@string/setting_group_move"
         app:iconSpaceReserved="false">
 
@@ -45,18 +29,19 @@
             app:summary="@string/setting_bike_default"
             app:iconSpaceReserved="false"/>
 
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:layout="@layout/settings_section"
+        app:title="@string/setting_group_location_offset"
+        app:iconSpaceReserved="false">
+
         <EditTextPreference
             app:key="setting_altitude"
             app:title="@string/setting_altitude"
             app:defaultValue="@string/setting_altitude_default"
             app:summary="@string/setting_altitude_default"
             app:iconSpaceReserved="false"/>
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/setting_group_location_offset"
-        app:iconSpaceReserved="false">
 
         <SwitchPreferenceCompat
             app:key="setting_random_offset"
@@ -79,6 +64,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:layout="@layout/settings_section"
         app:title="@string/setting_group_log"
         app:iconSpaceReserved="false">
 
@@ -96,6 +82,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:layout="@layout/settings_section"
         app:title="@string/setting_group_data"
         app:iconSpaceReserved="false">
         <Preference
@@ -106,6 +93,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:layout="@layout/settings_section"
         app:title="@string/setting_group_about"
         app:iconSpaceReserved="false">
 
@@ -114,14 +102,8 @@
             app:title="@string/setting_version"
             app:iconSpaceReserved="false"/>
 
-        <Preference app:title="YunJing 项目" app:summary="Song-Hao-0522 / YunJing" app:iconSpaceReserved="false">
-            <intent android:action="android.intent.action.VIEW" android:data="@string/project_url" />
-        </Preference>
         <Preference app:key="setting_author" app:title="@string/setting_author" app:summary="@string/upstream_summary" app:iconSpaceReserved="false">
             <intent android:action="android.intent.action.VIEW" android:data="https://github.com/ZCShou/GoGoGo" />
-        </Preference>
-        <Preference app:title="获取对应源码" app:summary="@string/project_url" app:iconSpaceReserved="false">
-            <intent android:action="android.intent.action.VIEW" android:data="@string/project_url" />
         </Preference>
         <Preference app:title="开源许可与版权" app:summary="@string/project_license" app:key="license" app:iconSpaceReserved="false" />
     </PreferenceCategory>

@@ -45,7 +45,7 @@
         <ImageButton android:layout_width="42dp" android:layout_height="42dp" android:id="@+id/uiMenu" android:background="@drawable/ui_touch" android:contentDescription="菜单" android:src="@drawable/ui_menu"/>
         <View android:layout_width="1dp" android:layout_height="20dp" android:background="#DBE2DD" android:layout_marginHorizontal="6dp"/>
         <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ui_brand" android:layout_marginStart="4dp"/>
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" android:paddingStart="9dp" android:letterSpacing="0.075" android:gravity="start|center_vertical" android:textColor="#142F28" android:textSize="12sp" android:text="YUNJING" android:includeFontPadding="false"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" android:paddingStart="9dp" android:letterSpacing="0.075" android:gravity="start|center_vertical" android:textColor="#142F28" android:textSize="12sp" android:text="@string/brand_wordmark" android:includeFontPadding="false"/>
         <ImageButton android:layout_width="42dp" android:layout_height="42dp" android:id="@+id/uiHistory" android:background="@drawable/ui_touch" android:contentDescription="历史记录" android:src="@drawable/ui_time"/>
     </LinearLayout>
 </merge>

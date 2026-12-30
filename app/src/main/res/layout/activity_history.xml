@@ -35,7 +35,7 @@
         android:layout_gravity="center"/>
 
     <ListView
-        android:id="@+id/record_list_view" android:divider="@null" android:listSelector="@drawable/ui_touch" android:dividerHeight="2dp"
+        android:id="@+id/record_list_view" android:divider="@null" android:listSelector="@android:color/transparent" android:dividerHeight="2dp"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone">

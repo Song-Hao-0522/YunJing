@@ -1,0 +1,22 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingVertical="10dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="开源许可与版权" android:textStyle="bold" android:textColor="#073E32"
+        android:textSize="19sp" android:paddingVertical="8dp"/>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginVertical="6dp">
+        <TextView android:id="@+id/licenseBody" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="#344E45"
+            android:textSize="15sp" android:lineSpacingExtra="4dp" android:paddingEnd="6dp"/>
+    </ScrollView>
+    <Button android:id="@+id/licenseThirdParty" style="@style/LicenseAction"
+        android:layout_width="match_parent" android:layout_weight="0" android:text="第三方组件许可"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:orientation="horizontal">
+        <Button android:id="@+id/licenseSource" style="@style/LicenseAction" android:text="获取源码"/>
+        <Button android:id="@+id/licenseGpl" style="@style/LicenseAction" android:layout_marginStart="8dp"
+            android:text="GPL v3 全文" android:background="@drawable/ui_bar" android:backgroundTint="#073E32"
+            android:textColor="#FFFFFF"/>
+    </LinearLayout>
+</LinearLayout>

@@ -14,7 +14,6 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -22,7 +21,7 @@ import android.widget.SearchView;
 import android.widget.SimpleAdapter;
 import android.widget.TextView;
 import android.widget.EditText;
-import android.widget.PopupMenu;
+import android.widget.PopupWindow;
 import android.view.Gravity;
 
 import java.math.BigDecimal;
@@ -104,7 +103,14 @@ public class HistoryActivity extends BaseActivity {
     private void bindHistory(SimpleAdapter adapter) {
         adapter.setViewBinder((view,data,text)->{
             if(view.getId()==R.id.LocationID){
-                View row=(View)view.getParent().getParent();
+                View record=(View)view.getParent();
+                View row=(View)record.getParent();
+                record.setOnClickListener(this::selectRecord);
+                record.setOnLongClickListener(anchor -> {
+                    String name = ((TextView)anchor.findViewById(R.id.LocationText)).getText().toString();
+                    showRecordActions(anchor,text,name);
+                    return true;
+                });
                 row.findViewById(R.id.deleteRecord).setOnClickListener(v->showDeleteDialog(text));
             }
             return false;
@@ -315,61 +321,56 @@ public class HistoryActivity extends BaseActivity {
         noRecordText = findViewById(R.id.record_no_textview);
         mSearchLayout = findViewById(R.id.search_linear);
         mRecordListView = findViewById(R.id.record_list_view);
-        mRecordListView.setOnItemClickListener((adapterView, view, i, l) -> {
-            String bd09Longitude;
-            String bd09Latitude;
-            String name;
-            name = (String) ((TextView) view.findViewById(R.id.LocationText)).getText();
-            String bd09LatLng = (String) ((TextView) view.findViewById(R.id.WGSLatLngText)).getText();
-            bd09LatLng = bd09LatLng.substring(bd09LatLng.indexOf('[') + 1, bd09LatLng.indexOf(']'));
-            String[] latLngStr = bd09LatLng.split(" ");
-            bd09Longitude = latLngStr[0].substring(latLngStr[0].indexOf(':') + 1);
-            bd09Latitude = latLngStr[1].substring(latLngStr[1].indexOf(':') + 1);
-
-            // Random offset
-            if(sharedPreferences.getBoolean("setting_random_offset", false)) {
-                String[] offsetResult = randomOffset(bd09Longitude, bd09Latitude);
-                bd09Longitude = offsetResult[0];
-                bd09Latitude = offsetResult[1];
-            }
-
-            try {
-                startActivity(new android.content.Intent(this, MainActivity.class)
-                        .putExtra("history_name",name)
-                        .putExtra("history_lon",Double.parseDouble(bd09Longitude))
-                        .putExtra("history_lat",Double.parseDouble(bd09Latitude)));
-            } catch(NumberFormatException invalid) {
-                GoUtils.DisplayToast(this, getResources().getString(R.string.history_error_location));
-            }
-            this.finish();
-        });
-
-        mRecordListView.setOnItemLongClickListener((parent, view, position, id) -> {
-            PopupMenu popupMenu = new PopupMenu(HistoryActivity.this, view);
-            popupMenu.setGravity(Gravity.END | Gravity.BOTTOM);
-            popupMenu.getMenu().add("编辑");
-            popupMenu.getMenu().add("删除");
-
-            popupMenu.setOnMenuItemClickListener(item -> {
-                String locID = ((TextView) view.findViewById(R.id.LocationID)).getText().toString();
-                String name = ((TextView) view.findViewById(R.id.LocationText)).getText().toString();
-                switch (item.getTitle().toString()) {
-                    case "编辑":
-                        showInputDialog(locID, name);
-                        return true;
-                    case "删除":
-                        showDeleteDialog(locID);
-                        return true;
-                    default:
-                        return false;
-                }
-            });
-
-            popupMenu.show();
-            return true;
-        });
-
         updateRecordList();
+    }
+
+    private void selectRecord(View view) {
+        String bd09Longitude;
+        String bd09Latitude;
+        String name;
+        name = (String) ((TextView) view.findViewById(R.id.LocationText)).getText();
+        String bd09LatLng = (String) ((TextView) view.findViewById(R.id.WGSLatLngText)).getText();
+        bd09LatLng = bd09LatLng.substring(bd09LatLng.indexOf('[') + 1, bd09LatLng.indexOf(']'));
+        String[] latLngStr = bd09LatLng.split(" ");
+        bd09Longitude = latLngStr[0].substring(latLngStr[0].indexOf(':') + 1);
+        bd09Latitude = latLngStr[1].substring(latLngStr[1].indexOf(':') + 1);
+
+        // Random offset
+        if(sharedPreferences.getBoolean("setting_random_offset", false)) {
+            String[] offsetResult = randomOffset(bd09Longitude, bd09Latitude);
+            bd09Longitude = offsetResult[0];
+            bd09Latitude = offsetResult[1];
+        }
+
+        try {
+            startActivity(new android.content.Intent(this, MainActivity.class)
+                    .putExtra("history_name",name)
+                    .putExtra("history_lon",Double.parseDouble(bd09Longitude))
+                    .putExtra("history_lat",Double.parseDouble(bd09Latitude)));
+        } catch(NumberFormatException invalid) {
+            GoUtils.DisplayToast(this, getResources().getString(R.string.history_error_location));
+        }
+        this.finish();
+    }
+
+    private void showRecordActions(View anchor, String id, String name) {
+        float density = getResources().getDisplayMetrics().density;
+        View actions = getLayoutInflater().inflate(R.layout.history_actions, null);
+        PopupWindow popup = new PopupWindow(actions, Math.round(168*density),
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(getDrawable(R.drawable.ui_bar));
+        popup.setElevation(8*density);
+        popup.setOutsideTouchable(true);
+        actions.findViewById(R.id.editRecord).setOnClickListener(v -> {
+            popup.dismiss();
+            showInputDialog(id, name);
+        });
+        actions.findViewById(R.id.deleteRecord).setOnClickListener(v -> {
+            popup.dismiss();
+            showDeleteDialog(id);
+        });
+        popup.showAsDropDown(anchor,0,0,Gravity.END);
+
     }
 
     private void updateRecordList() {

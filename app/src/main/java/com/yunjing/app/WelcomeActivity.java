@@ -48,6 +48,14 @@ public class WelcomeActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // A launcher tap can start another welcome page above an existing map or sheet.
+        Intent launch = getIntent();
+        if (Intent.ACTION_MAIN.equals(launch.getAction()) && launch.hasCategory(Intent.CATEGORY_LAUNCHER)
+                && !isTaskRoot()) {
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_welcome);
         getWindow().setStatusBarColor(android.graphics.Color.rgb(0, 42, 24));
 

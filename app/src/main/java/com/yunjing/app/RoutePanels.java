@@ -32,8 +32,7 @@ final class RoutePanels extends FrameLayout {
         bar = findViewById(R.id.positionBar);
         card = findViewById(R.id.pointCard);
         findViewById(R.id.RadioGroupMapType).setVisibility(GONE);
-        findViewById(R.id.locate_lock).setContentDescription("显示整条路线");
-        MapPanels.bind(this,host::openMenu,()->send.accept("fit"),()->send.accept("in"),()->send.accept("out"));
+        MapPanels.bind(this,host::openMenu,()->send.accept("locate"),()->send.accept("in"),()->send.accept("out"));
         MapPanels.bindTabs(this,true,()->send.accept("pos"),()->send.accept("list"));
 
         // Keep the menu and divider, replace the position wordmark and history action.

@@ -39,6 +39,8 @@ public class RockerView extends View {
     private Bitmap mRockerBitmap = null;
     private boolean isAuto = false;
     private boolean isClick = false;
+    private float downX, downY;
+    private int touchSlop;
 
     private RockerViewClickListener mListener;
     private final Context mContext;
@@ -74,6 +76,7 @@ public class RockerView extends View {
         innerIconPaint.setAntiAlias(true);
         innerIconPaint.setFilterBitmap(true);
 
+        touchSlop = android.view.ViewConfiguration.get(mContext).getScaledTouchSlop();
         isAuto = true;
         mRockerBitmap = scaleBitmap(getBitmap(getContext(), R.drawable.ic_lock_close));
         srcRect = new Rect(0, 0, mRockerBitmap.getWidth(), mRockerBitmap.getHeight());
@@ -126,6 +129,8 @@ public class RockerView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         switch (event.getAction()) {
             case MotionEvent.ACTION_DOWN:
+                downX=event.getX();
+                downY=event.getY();
                 isClick=Math.hypot(event.getX()-innerCenterX,event.getY()-innerCenterY)<=innerCircleRadius;
                 if(!isClick)moveToPosition(event.getX(),event.getY());
                 break;
@@ -134,14 +139,17 @@ public class RockerView extends View {
                 moveToPosition(viewCenterX,viewCenterY);
                 break;
             case MotionEvent.ACTION_MOVE:
+                if (isClick && Math.hypot(event.getX()-downX,event.getY()-downY) <= touchSlop) break;
                 moveToPosition(event.getX(), event.getY());
                 isClick = false;
                 break;
             case MotionEvent.ACTION_UP:
-                if (isClick) {
+                if (isClick && Math.hypot(event.getX()-downX,event.getY()-downY) <= touchSlop) {
                     isClick = false;
                     toggleLockCtrl();
-                    invalidate();
+                    moveToPosition(viewCenterX, viewCenterY);
+                    performClick();
+                    break;
                 }
                 if (!isAuto || Math.hypot(event.getX()-viewCenterX,event.getY()-viewCenterY)
                         < (outerCircleRadius-innerCircleRadius)*0.18) {

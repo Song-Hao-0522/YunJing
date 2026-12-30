@@ -267,7 +267,7 @@ case 'speed':ask('调整速度','移动速度（米/秒）',route().speed,'speed
 case 'add':case 'del':case 'move':resetPick();mode=a;refresh();break;
 case 'undo':if(undo.length){draft=undo.pop();changed()}break;
 case 'cancelPick':resetPick();refresh();break;case 'insert':extra=true;refresh();break;
-case 'fit':fit();break;case 'in':changeZoom(2);break;case 'out':changeZoom(.5);break;
+case 'in':changeZoom(2);break;case 'out':changeZoom(.5);break;
 case 'start':if(current())Native.useRoute(current().name,true);break;
 }}
 app.onkeydown=e=>{if(e.target.classList.contains('card')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}};
