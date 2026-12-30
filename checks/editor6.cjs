@@ -32,6 +32,25 @@ openEditor(current());changePoints(pts=>pts.push([112,32]));leave('pos');actions
 assert(page==='list'&&!draft&&current().points.length===3&&switched===4);
 routes=[];chosen=undefined;openEditor(null);changePoints(pts=>pts.push([111,31]));leave('pos');actions[1][1]();
 assert(page==='list'&&!route()&&!draft&&!dirty&&!undo.length&&switched===5);
+const mapEl={getBoundingClientRect:()=>({left:0,top:0}),setPointerCapture:()=>{}};
+document.querySelector=s=>s==='#map'?mapEl:{getBoundingClientRect:()=>({left:13,right:71,top:100,bottom:320})};
+Native.world=(x,y)=>JSON.stringify([x,y]);
+Native.project=()=>JSON.stringify([]);
+toast=msg=>assert.fail(msg);
+openEditor(null);wire();
+function point(x,y,end=x){
+ mapEl.onpointerdown({button:0,pointerId:1,clientX:x,clientY:y});
+ mapEl.onpointerup({pointerId:1,clientX:end,clientY:y});
+}
+point(110,30);point(111,31);
+for(let n=0;n<20;n++){
+ point(40,245);point(72,245);point(79,245,75);press('move');
+ point(50,125);point(150,150);press('add');
+}
+assert.equal(draft.points.length,2);
+picked=0;extra=true;press('add');point(112,32);
+assert.deepEqual(draft.points,[[110,30],[111,31],[112,32]]);
+console.log('PASS toolbar, mode changes and append');
 console.log('PASS leave editor: discard existing/new, clean exit and save before position');
 console.log('PASS editor undo, save failure/exception, retry, create, update, delete rollback');
 `)(Native,document,assert,v=>mode=v,()=>JSON.parse(stored),a=>click({target:{closest:()=>({dataset:{a}})}}));

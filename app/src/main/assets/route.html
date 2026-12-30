@@ -12,6 +12,8 @@ body{margin:0;background:transparent;overflow:hidden;user-select:none}button{cur
 html,body,#app{height:100%;width:100%;overflow:hidden;background:transparent;overscroll-behavior:none}
 #app{position:relative;isolation:isolate}#field{position:absolute;isolation:isolate;display:flow-root}
 #map{position:absolute;left:0;width:100%;touch-action:none}#float{pointer-events:none}#float>*{pointer-events:auto}
+.tools{touch-action:manipulation}
+.tools button *{pointer-events:none}
 dialog .item.row button::before{inset:2px 0;border-radius:14px}
 .sheet .opt{border:none;padding-inline:12px;border-radius:15px}
 .sheet .item .opt{gap:10px;padding-inline:10px}
@@ -163,7 +165,8 @@ function changeZoom(f,anchor){let m=$('#map'),a=anchor||[m.clientWidth/2,m.clien
 function library(){
  return '<aside class="library">'+(routes.length?routes.map(r=>'<div class="card row item">'+btn('choose','<div class="stretch"><b>'+esc(r.name)+'</b><small>'+r.points.length+' 个节点 · '+Math.round(len(r.points))+' 米 · '+r.speed+' m/s</small></div>',r.id===chosen?'check':'route','opt stretch','data-id="'+r.id+'"')+btn('more','','more','round','aria-label="管理路线" data-id="'+r.id+'"')+'</div>').join(''):'<div class="empty">还没有路线</div>')+'</aside>'
 }
-function tools(){return '<div class="tools">'+[['add','加节点','plus'],['del','删除','del'],['move','编辑','move'],['undo','撤销','undo']].map(([id,t,i])=>btn(id,t,i,mode===id?(id==='del'?'danger':'dark'):'',id==='undo'&&!undo.length?'disabled':'')).join('')+'</div>'}
+function toolClass(id){return mode===id?(id==='del'?'danger':'dark'):''}
+function tools(){return '<div class="tools">'+[['add','加节点','plus'],['del','删除','del'],['move','编辑','move'],['undo','撤销','undo']].map(([id,t,i])=>btn(id,t,i,toolClass(id),id==='undo'&&!undo.length?'disabled':'')).join('')+'</div>'}
 function hint(){let label=mode==='add'?'点击地图，按顺序添加节点':mode==='del'?'点击要删除的编号，确认后自动连线':picked===-1?'选择一个节点，再拖动或点击新位置':extra?'点地图，在第 '+(picked+1)+' 点后插入':'已选第 '+(picked+1)+' 点，点击新位置';
 return '<div class="tip">'+label+(picked>=0?(extra?'':btn('insert','后插点'))+btn('cancelPick','取消'):'')+'</div>'}
 function mapArea(){
@@ -185,7 +188,14 @@ function render(){
  updatePanels();wire();fit()
 }
 function refresh(){
- if(page==='edit'){$('#float').innerHTML=tools()+hint();}
+ // Keep the actual buttons alive if a node update arrives mid-tap.
+ if(page==='edit'){
+  for(const b of document.querySelectorAll('.tools button')){
+   b.className=toolClass(b.dataset.a);
+   if(b.dataset.a==='undo')b.disabled=!undo.length
+  }
+  $('.tip').outerHTML=hint()
+ }
  updatePanels();draw()
 }
 function resetPick(){picked=-1;extra=false;dragPoint=null}
@@ -223,29 +233,45 @@ function manage(id){const r=routes.find(x=>x.id===id);modal.innerHTML='<h2>'+esc
 modal.querySelectorAll('button').forEach(b=>b.onclick=()=>{modal.close();switch(b.dataset.a){case 'edit':chosen=id;openEditor(r);break;case 'rename':ask('重命名','路线名称',r.name,id,'保存',v=>{if(updateRow(id,{name:v}))render()});break;case 'copy':ask('复制路线','另存为',r.name.slice(0,26)+' 副本',null,'复制',v=>{const item={...copy(r),id:Date.now(),name:v};if(persist([item,...routes],item.id))render()});break;case 'delete':dialog('删除路线？','将删除「'+r.name+'」和其中的 '+r.points.length+' 个节点。',[['取消'],['删除路线',()=>{const next=routes.filter(x=>x.id!==id);if(!persist(next,chosen===id?next[0]?.id:chosen))return;render();toast('路线已删除')},'danger']]);break}});modal.showModal()}
 function hit(pt){projected=JSON.parse(Native.project(JSON.stringify(draft.points)));let best=22,k=-1;draft.points.forEach((p,i)=>{let d=pxDist(projected[i]||[-500,-500],pt);if(d<best){best=d;k=i}});return k}
 function tap(p){let w=world(p);if(w.length!==2)return;if(page!=='edit')return;
-let i=hit(p);if(mode==='add'){changePoints(pts=>pts.push(w));return}
+if(mode==='add'){changePoints(pts=>pts.push(w));return}
+let i=hit(p);
 if(mode==='del'){
 if(i<0)return toast('请点击要删除的节点编号');
 let n=draft.points.length,desc=i>0&&i<n-1?'原第 '+i+' 点与第 '+(i+2)+' 点会自动连接，后续编号依次前移。':n===1?'删除后路线为空。':i===0?'第 2 点将成为新起点。':'前一个点将成为新终点。';
 dialog('删除第 '+(i+1)+' 个节点？',desc,[['取消'],['确认删除',()=>changePoints(pts=>pts.splice(i,1)),'danger']]);return}
 if(extra){let k=picked;changePoints(pts=>pts.splice(k+1,0,w));return}
 if(i>=0){picked=picked===i?-1:i;refresh();return}
-if(picked<0)return toast('先选中一个带编号的节点');
+if(picked<0)return;
 let k=picked;changePoints(pts=>pts[k]=w)}
+// WebView can retarget a tap to a nearby button after map pointerup.
+function overTools(e){
+ const box=$('.tools')?.getBoundingClientRect();
+ const pad=6;
+ return box && e.clientX>=box.left-pad && e.clientX<=box.right+pad &&
+        e.clientY>=box.top-pad && e.clientY<=box.bottom+pad
+}
 function wire(){
 const map=$('#map'),pos=e=>{let b=map.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
 const pointers=new Map();
-map.onpointerdown=e=>{if(e.button!==0)return;let p=pos(e);pointers.set(e.pointerId,p);map.setPointerCapture(e.pointerId);
+map.onpointerdown=e=>{if(e.button!==0||overTools(e))return;let p=pos(e);pointers.set(e.pointerId,p);map.setPointerCapture(e.pointerId);
 if(pointers.size===2){let [a,b]=[...pointers.values()];gesture={pinch:true,d:pxDist(a,b)};dragPoint=null;draw();return}
 let k=page==='edit'&&mode==='move'&&!extra?hit(p):-1;gesture={p,prev:p,k,drag:false}};
 map.onpointermove=e=>{if(!gesture||!pointers.has(e.pointerId))return;let p=pos(e);pointers.set(e.pointerId,p);
 if(gesture.pinch){if(pointers.size===2){let [a,b]=[...pointers.values()];let d=pxDist(a,b);if(d>2){changeZoom(d/Math.max(1,gesture.d),[(a[0]+b[0])/2,(a[1]+b[1])/2]);gesture.d=d}}return}
 if(pxDist(gesture.p,p)>5)gesture.drag=true;if(!gesture.drag)return;
 if(gesture.k>=0){picked=gesture.k;dragPoint=p}draw()};
-map.onpointerup=e=>{let g=gesture,p=pos(e);pointers.delete(e.pointerId);if(!g)return;if(g.pinch){if(!pointers.size)gesture=null;return}gesture=null;
-if(!g.drag&&pxDist(g.p,p)<=5)tap(p);else if(g.k<0){}else if(g.k>=0){dragPoint=null;if(p[0]<0||p[1]<0||p[0]>map.clientWidth||p[1]>map.clientHeight){resetPick();refresh();return}changePoints(pts=>pts[g.k]=world(p))}};
+map.onpointerup=e=>{let g=gesture,p=pos(e);if(!pointers.delete(e.pointerId)||!g)return;if(g.pinch){if(!pointers.size)gesture=null;return}gesture=null;
+if(!g.drag&&pxDist(g.p,p)<=5){if(!overTools(e))tap(p)}else if(g.k<0){}else if(g.k>=0){dragPoint=null;if(p[0]<0||p[1]<0||p[0]>map.clientWidth||p[1]>map.clientHeight){resetPick();refresh();return}changePoints(pts=>pts[g.k]=world(p))}};
 map.onpointercancel=e=>{pointers.delete(e.pointerId);gesture=null;dragPoint=null;draw()};map.onwheel=e=>{e.preventDefault();changeZoom(e.deltaY>0?.81:1.23,pos(e))};
 }
+// Commit the mode before the next map pointerup, without waiting for WebView's click.
+app.addEventListener('touchend',e=>{
+ const b=e.target.closest('.tools button');
+ if(!b||b.disabled||b.dataset.a==='undo'||e.touches.length||!e.cancelable)return;
+ const t=e.changedTouches[0];
+ e.preventDefault();
+ if(document.elementFromPoint(t.clientX,t.clientY)?.closest('button')===b)routeAction(b.dataset.a)
+},{passive:false});
 app.addEventListener('click',e=>{let b=e.target.closest('[data-a]');if(!b||b.disabled)return;routeAction(b.dataset.a,+b.dataset.id,b)});
 function routeAction(a,id,b){
 switch(a){

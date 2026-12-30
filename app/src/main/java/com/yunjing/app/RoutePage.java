@@ -135,6 +135,12 @@ final class RoutePage extends FrameLayout {
             mlMap.setCameraPosition(new CameraPosition.Builder().target(start).zoom(zoom > 0 ? zoom : 14).build());
             mlMap.getUiSettings().setAllGesturesEnabled(true);
             mlMap.addOnCameraMoveListener(this::positionNodeViews);
+            mlMap.addOnCameraIdleListener(this::positionNodeViews);
+            tiles.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                if (l != oldL || t != oldT || r != oldR || b != oldB) {
+                    tiles.postOnAnimation(this::positionNodeViews);
+                }
+            });
             mlMap.getUiSettings().setLogoEnabled(false);
             mlMap.getUiSettings().setAttributionEnabled(false);
             mlMap.setStyle(TiandituMaps.baseStyle(host, false), style -> {
@@ -297,6 +303,8 @@ final class RoutePage extends FrameLayout {
                 return;
             }
         } else if (drag < 0) {
+            // The route can be unchanged while the camera or viewport has moved.
+            positionNodeViews();
             return;
         }
         if (drag >= 0 && drag < nodes.size()) {
@@ -446,8 +454,7 @@ final class RoutePage extends FrameLayout {
                     int bottom = overlay ? Math.min(h / 3, (int) (density * 62)) : vertical;
                     map.moveCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), side, top, side, bottom));
                 }
-                main.postDelayed(refresh, 90);
-                main.postDelayed(refresh, 400);
+                positionNodeViews();
             } catch (Exception ex) {
                 redraw();
             }
