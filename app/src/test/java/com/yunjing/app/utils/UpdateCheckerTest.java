@@ -127,8 +127,9 @@ public class UpdateCheckerTest {
 
     @Test
     public void buildConfigVersionMatchesExpectedBump() {
-        assertEquals("1.0.7", BuildConfig.VERSION_NAME);
-        assertEquals(8, BuildConfig.VERSION_CODE);
+        assertEquals("1.0.8", BuildConfig.VERSION_NAME);
+        assertEquals(9, BuildConfig.VERSION_CODE);
+        assertTrue(UpdateChecker.isNewerVersion("1.0.7", "v" + BuildConfig.VERSION_NAME));
     }
 
     private static android.widget.ScrollView findScrollView(android.view.View v) {

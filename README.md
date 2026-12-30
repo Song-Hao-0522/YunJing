@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md">源码更新记录 · 1.0.7</a> ·
+  <a href="CHANGELOG.md">源码更新记录 · 1.0.8</a> ·
   <a href="https://github.com/Song-Hao-0522/YunJing/releases">版本发布</a> ·
   <a href="https://github.com/Song-Hao-0522/YunJing/issues">问题反馈</a> ·
   <a href="https://github.com/ZCShou/GoGoGo">上游项目 GoGoGo（影梭）</a> ·
@@ -53,7 +53,7 @@
 - **安装包架构**：包含 `arm64-v8a`（主流安卓手机）与 `x86_64` 两种原生库。
 - **包名（applicationId）**：`com.yunjing.app`　**应用显示名称**：`YunJing`。
 - **检查更新**：打开侧边栏，点击「检查更新」即可查看 GitHub 最新正式版和更新说明。可在设置中开关「自动检查新版本」。
-- **获取安装包**：在 [Releases](https://github.com/Song-Hao-0522/YunJing/releases) 查看已发布的 APK。主分支源码版本为 `1.0.7`（`versionCode 8`），可能领先于已发布的安装包。
+- **获取安装包**：在 [Releases](https://github.com/Song-Hao-0522/YunJing/releases) 查看已发布的 APK。主分支源码版本为 `1.0.8`（`versionCode 9`），可能领先于已发布的安装包。
 - **覆盖升级规则**：
   - 只要使用**同一正式签名**且新版本 `versionCode` 更大，就可以**直接覆盖安装**，已保存的路线、历史记录、协议同意状态和已填写的天地图 Key 都会保留。
   - 若手机提示「签名冲突/与现有应用不兼容」，说明手机上的旧包签名不同，需要先卸载旧包再安装（卸载会清空本机应用数据）。
@@ -232,7 +232,7 @@
 
 4. 输出路径：
    - Debug：`app/build/outputs/apk/debug/`
-   - Release：`app/build/outputs/apk/release/`（文件名含版本号，例如 `YunJing_1.0.7_arm64-v8a_release.apk`；每次发布请递增 `app/build.gradle` 中的 `versionCode` 和 `versionName` 以便用户覆盖升级保留数据）
+   - Release：`app/build/outputs/apk/release/`（文件名含版本号，例如 `YunJing_1.0.8_arm64-v8a_release.apk`；每次发布请递增 `app/build.gradle` 中的 `versionCode` 和 `versionName` 以便用户覆盖升级保留数据）
 
 ### 本地自动化测试
 
