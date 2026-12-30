@@ -89,6 +89,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
     private boolean mStyleReady = false;
     private String mLoadedMapKey = "";
     private boolean mKeyPromptShown = false;
+    private final android.os.Handler updateHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable autoUpdateCheckRunnable = () -> com.yunjing.app.utils.UpdateChecker.checkAuto(this);
     private boolean mLocationUpdatesActive = false;
     private final LocationListener mLocationListener = new LocationListener() {
         @Override public void onLocationChanged(@NonNull Location location) {
@@ -224,6 +226,8 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
             return;
         }
         mMapView.onResume();
+        updateHandler.removeCallbacks(autoUpdateCheckRunnable);
+        updateHandler.postDelayed(autoUpdateCheckRunnable, 2000);
         startRealLocationUpdates();
         reloadMapKeyIfNeeded();
         acceptHistory(getIntent());
@@ -345,6 +349,7 @@ public class MainActivity extends BaseActivity implements SensorEventListener {
         sheet.section("项目与支持");
         sheet.option("项目主页", R.drawable.ui_external, () -> openProject(""));
         sheet.option("问题反馈", R.drawable.ui_external, () -> openProject("/issues"));
+        sheet.option("检查更新", R.drawable.ic_menu_upgrade, () -> com.yunjing.app.utils.UpdateChecker.checkManual(this));
         sheet.option("版本发布", R.drawable.ui_external, () -> openProject("/releases"));
     }
 

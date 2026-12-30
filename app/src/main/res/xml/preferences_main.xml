@@ -97,6 +97,19 @@
         app:title="@string/setting_group_about"
         app:iconSpaceReserved="false">
 
+        <SwitchPreferenceCompat
+            app:key="setting_auto_check_update"
+            app:title="自动检查新版本"
+            app:summary="进入应用时自动检查 GitHub 新版本并弹窗提醒"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false"/>
+
+        <Preference
+            app:key="manual_check_update"
+            app:title="检查新版本"
+            app:summary="立即查询 GitHub 最新正式版与更新公告"
+            app:iconSpaceReserved="false"/>
+
         <Preference
             app:key="setting_version"
             app:title="@string/setting_version"

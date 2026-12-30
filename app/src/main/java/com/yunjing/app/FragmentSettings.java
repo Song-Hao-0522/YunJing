@@ -101,6 +101,14 @@ public class FragmentSettings extends PreferenceFragmentCompat {
         EditTextPreference pfPosHisValid = findPreference("setting_history_expiration");
         setupHistoryExpirationPreference(pfPosHisValid);
 
+        Preference manualUpdate = findPreference("manual_check_update");
+        if (manualUpdate != null) {
+            manualUpdate.setOnPreferenceClickListener(pref -> {
+                com.yunjing.app.utils.UpdateChecker.checkManual(requireActivity());
+                return true;
+            });
+        }
+
         Preference clearData = findPreference("clear_local_data");
         if (clearData != null) {
             clearData.setOnPreferenceClickListener(pref -> {
