@@ -277,8 +277,12 @@ public final class UpdateChecker {
         }
         msg.append(info.notes.isEmpty() ? "有新版本发布，可前往下载页查看详情。" : info.notes);
         tv.setText(msg.toString());
+        // 滚动条仅在滑动时显示、停止滑动后自动淡出隐藏（原生默认行为）
         scroll.setVerticalScrollBarEnabled(true);
-        scroll.setScrollbarFadingEnabled(false);
+        scroll.setScrollbarFadingEnabled(true);
+        // 原生上下边缘渐变淡出：仅在对应方向还有未读内容时显示渐隐
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(Math.round(24 * d));
         scroll.addView(tv, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // 限制公告滚动区的最大高度：约 260dp 与屏幕高度 38% 取较小值，超出部分在框内上下滑动。

@@ -99,6 +99,8 @@ public class UpdateCheckerTest {
                 Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.38f));
         assertTrue("scroll height should be exact px cap", bodyH == expectedCap);
         assertTrue(bodyH > 0 && bodyH < ctx.getResources().getDisplayMetrics().heightPixels / 2);
+        assertTrue(bodyScroll.isScrollbarFadingEnabled());
+        assertTrue(bodyScroll.isVerticalFadingEdgeEnabled());
 
         // Click ignore -> persists ignored tag and stops auto prompt for this version
         Button ignoreBtn = findButton(dlg.getWindow().getDecorView(), "忽略此版本");
